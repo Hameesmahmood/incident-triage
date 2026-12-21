@@ -1,0 +1,52 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from triage import errors
+from triage.api import auth, workspaces
+from triage.config import Settings
+from triage.db import make_pool, migrate
+
+# Browsers can't add a custom header to a cross-site request without a CORS preflight, which this API
+# never allows, so requiring one on every state-changing call blocks cross-site request forgery.
+CSRF_HEADER = "x-requested-with"
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        await migrate(settings.database_url)
+        async with make_pool(settings.database_url) as pool:
+            app.state.pool = pool
+            yield
+
+    app = FastAPI(
+        title="incident-triage", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
+    )
+    app.state.settings = settings
+    errors.install(app)
+
+    @app.middleware("http")
+    async def csrf(request: Request, call_next):
+        if (
+            request.method not in _SAFE_METHODS
+            and request.url.path.startswith("/api/")
+            and request.headers.get(CSRF_HEADER) != "triage"
+        ):
+            return JSONResponse(
+                {"error": {"type": "csrf", "message": f"Missing header {CSRF_HEADER}: triage"}},
+                status_code=403,
+            )
+        return await call_next(request)
+
+    @app.get("/healthz")
+    async def healthz():
+        return {"ok": True}
+
+    app.include_router(auth.router)
+    app.include_router(workspaces.router)
+    return app

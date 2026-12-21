@@ -1,0 +1,37 @@
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, type: str, message: str):
+        self.status, self.type, self.message = status, type, message
+
+
+def not_found(what: str) -> ApiError:
+    return ApiError(404, "not_found", f"{what} not found")
+
+
+def _body(type: str, message: str, **extra) -> dict:
+    return {"error": {"type": type, "message": message, **extra}}
+
+
+def install(app: FastAPI) -> None:
+    @app.exception_handler(ApiError)
+    async def api_error(_: Request, e: ApiError):
+        return JSONResponse(_body(e.type, e.message), status_code=e.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, e: RequestValidationError):
+        fields = [
+            {"field": ".".join(str(p) for p in err["loc"][1:]), "message": err["msg"]} for err in e.errors()
+        ]
+        return JSONResponse(
+            _body("invalid_request", "The request is invalid", fields=fields), status_code=400
+        )
+
+    @app.exception_handler(HTTPException)
+    async def http_error(_: Request, e: HTTPException):
+        type = {404: "not_found", 405: "method_not_allowed"}.get(e.status_code, "error")
+        return JSONResponse(_body(type, str(e.detail)), status_code=e.status_code)

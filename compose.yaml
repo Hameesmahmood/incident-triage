@@ -1,0 +1,30 @@
+# Local stack. The sample shop and the worker join here as they are built.
+services:
+  app-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: triage
+      POSTGRES_PASSWORD: triage
+      POSTGRES_DB: triage
+    ports:
+      - "5435:5432"
+    volumes:
+      - app-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "triage"]
+      interval: 2s
+      retries: 15
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://triage:triage@app-db:5432/triage
+      COOKIE_SECURE: "0"
+    ports:
+      - "8000:8000"
+    depends_on:
+      app-db:
+        condition: service_healthy
+
+volumes:
+  app-db:

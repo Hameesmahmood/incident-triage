@@ -1,0 +1,134 @@
+"""Passwords, sessions, and the dependencies every route uses to find the caller and their role."""
+
+import hashlib
+import secrets
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Annotated
+from uuid import UUID
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from fastapi import Depends, Request, Response
+from psycopg import AsyncConnection
+from psycopg.types.json import Jsonb
+
+from triage.errors import ApiError, not_found
+
+SESSION_COOKIE = "session"
+ROLES = ("viewer", "responder", "admin", "owner")
+
+_hasher = PasswordHasher()
+# Verified against when the email is unknown, so a login takes the same time either way.
+_DUMMY_HASH = _hasher.hash("not a real password")
+
+
+def hash_password(password: str) -> str:
+    return _hasher.hash(password)
+
+
+def verify_password(password_hash: str | None, password: str) -> bool:
+    try:
+        return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
+    except VerificationError:
+        return False
+
+
+def new_token() -> tuple[str, bytes]:
+    """A random token for the client and the hash we store; tokens are never stored in the clear."""
+    token = secrets.token_urlsafe(32)
+    return token, token_hash(token)
+
+
+def token_hash(token: str) -> bytes:
+    return hashlib.sha256(token.encode()).digest()
+
+
+def role_at_least(role: str, minimum: str) -> bool:
+    return ROLES.index(role) >= ROLES.index(minimum)
+
+
+async def db(request: Request) -> AsyncIterator[AsyncConnection]:
+    # One connection and one transaction per request: committed on success, rolled back on error.
+    async with request.app.state.pool.connection() as conn:
+        yield conn
+
+
+Db = Annotated[AsyncConnection, Depends(db)]
+
+
+@dataclass(frozen=True)
+class User:
+    id: UUID
+    email: str
+    name: str
+
+
+async def start_session(conn: AsyncConnection, response: Response, request: Request, user_id: UUID) -> None:
+    settings = request.app.state.settings
+    token, digest = new_token()
+    await conn.execute(
+        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (%s, %s, now() + %s)",
+        [digest, user_id, timedelta(days=settings.session_days)],
+    )
+    response.set_cookie(
+        SESSION_COOKIE,
+        token,
+        max_age=settings.session_days * 86400,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+
+
+async def current_user(request: Request, conn: Db) -> User:
+    token = request.cookies.get(SESSION_COOKIE)
+    if token:
+        row = await (
+            await conn.execute(
+                "SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id"
+                " WHERE s.token_hash = %s AND s.expires_at > now()",
+                [token_hash(token)],
+            )
+        ).fetchone()
+        if row:
+            return User(**row)
+    raise ApiError(401, "unauthenticated", "Sign in first")
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+@dataclass(frozen=True)
+class Member:
+    user: User
+    workspace_id: UUID
+    role: str
+
+    def require(self, minimum: str) -> None:
+        if not role_at_least(self.role, minimum):
+            raise ApiError(403, "forbidden", f"This needs the {minimum} role or higher")
+
+
+async def member(ws: UUID, user: CurrentUser, conn: Db) -> Member:
+    """The caller's membership of the workspace in the path. Outsiders get 404, not 403: ids leak nothing."""
+    row = await (
+        await conn.execute(
+            "SELECT role::text FROM memberships WHERE workspace_id = %s AND user_id = %s", [ws, user.id]
+        )
+    ).fetchone()
+    if row is None:
+        raise not_found("Workspace")
+    return Member(user=user, workspace_id=ws, role=row["role"])
+
+
+CurrentMember = Annotated[Member, Depends(member)]
+
+
+async def audit(conn: AsyncConnection, m: Member, action: str, **detail) -> None:
+    await conn.execute(
+        "INSERT INTO audit_log (workspace_id, actor_id, action, detail) VALUES (%s, %s, %s, %s)",
+        [m.workspace_id, m.user.id, action, Jsonb({k: str(v) for k, v in detail.items()})],
+    )
