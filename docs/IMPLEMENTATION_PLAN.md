@@ -1,0 +1,279 @@
+# Implementation plan: incident triage
+
+## The problem
+
+When a production job fails at 3 a.m., the on-call engineer's first half hour usually goes on the same
+work: open the alert, find the failing requests, read logs across three services, follow a trace,
+check what was deployed or changed, and form a guess. Most of that is searching, not judgement.
+
+This project is an on-call app that does the searching. A sample shop runs and sends its logs and
+traces to the app. When something breaks, the app opens an incident, and an agent investigates it
+the way an engineer would: it calls tools to search logs, read traces and list recent changes, then
+names the root cause with the exact evidence, a confidence level and a suggested fix. People watch
+the investigation live, correct it, and work the incident to resolution in the app.
+
+The point that keeps it honest: every failure is injected on purpose, so the right answer is known.
+A suite of seeded incidents gives the agent's accuracy and cost, against a plain rule-based checker.
+If the agent can't beat the rules on some kind of failure, the write-up says so.
+
+## Non-goals
+
+- **Being a monitoring product.** No metrics database, dashboards of arbitrary queries, or retention
+  policies. Telemetry is stored to serve incidents, and old data is deleted after 7 days.
+- **Taking action.** The agent reads; it never restarts, rolls back or changes anything. Fixes are
+  suggestions for a person.
+- **An agent framework.** Our own loop on Anthropic's Python SDK, so the tool design is visible.
+- **Fine-tuning, embeddings or RAG.** Tools search the data directly.
+- **SSO, billing, mobile apps, multi-region.**
+
+## What a user can do
+
+1. Sign up, create a team (workspace), invite people by link with a role: owner, admin, responder or
+   viewer.
+2. Connect a system: create an ingest token and point OpenTelemetry at the app. The built-in sample
+   shop is connected already.
+3. Break the sample shop from the **Lab** page: pick one of ten failure types (or a random one) and
+   watch the incident appear.
+4. See incidents in a list with severity, status, service and age; filter and search them.
+5. Open an incident: its signals (what tripped), a live investigation timeline (each tool call and
+   what it returned), the diagnosis (root cause, category, evidence, confidence, suggested fix), a
+   trace waterfall and log viewer that the evidence links into, and comments.
+6. Acknowledge, assign, resolve; mark the diagnosis right or wrong and say what the cause really was.
+7. Get alerts in Slack or any webhook (signed) when an incident opens and when the diagnosis lands.
+8. See the **Accuracy** page: agent against the rule-based baseline per failure type, cost and time
+   per investigation, from the seeded suite and from people's feedback.
+9. Set an AI spend cap per workspace; investigations stop and say why when it's reached.
+
+## Architecture
+
+```
+ sample shop (FastAPI)               incident-triage
+ ┌───────────────┐  OTLP/HTTP   ┌───────────────────────────────────────────┐
+ │ shop-api      │─────────────▶│ api (FastAPI)                             │
+ │ shop-worker   │  logs+traces │  /v1/traces, /v1/logs  (ingest, token)    │
+ │ payments-mock │              │  /api/...              (app, session)     │
+ └──────┬────────┘              │  /api/... polled for live steps           │
+        │ fault flags           ├───────────────────────────────────────────┤
+        ▼                       │ worker (one process, three loops)         │
+   shop Postgres                │  detector   → opens incidents             │
+                                │  investigator → agent runs (queue)        │
+                                │  notifier   → alert outbox → Slack/webhook│
+                                └──────────────┬────────────────────────────┘
+                                               ▼
+                                        app Postgres ◀── web (React, Vite)
+                                               ▲
+                                        Claude (Anthropic SDK)
+```
+
+- **One app database (Postgres)** holds tenants, incidents and telemetry. Work queues are tables
+  claimed with `FOR UPDATE SKIP LOCKED`. No Redis, no broker, no `LISTEN/NOTIFY` (it breaks behind
+  the connection poolers free Postgres hosts use).
+- **Live updates by polling.** The page asks for new investigation steps about once a second. It
+  works through any proxy, and the timeline shows tool calls, not streamed tokens, so nothing is lost.
+- **The shop** is a separate app with its own database, so its failures are real: real connection
+  errors, a real deadlock, a real worker crash. It only talks to the triage app through OpenTelemetry
+  and a small fault-control endpoint the Lab calls.
+- **Processes:** `api`, `worker`, `shop-api`, `shop-worker`, `payments-mock`, two Postgres. One
+  `docker compose up` runs everything locally. The worker's loops can also run inside the api
+  process (`RUN_WORKER_IN_API=1`), which is how the hosted demo runs on one service.
+
+## Recordings
+
+Every seeded incident is recorded once: the telemetry of its time window (spans, logs, changes) plus
+the ground truth, written to a JSONL fixture. A recording can be loaded into any workspace with its
+timestamps kept, and the tools take a fixed "now" from the recording.
+
+- **The eval runs on recordings,** so every model and the baseline see exactly the same incident,
+  and reruns cost only the model calls.
+- **The hosted demo is loaded with recordings** and the investigations already run on them. The live
+  Lab, with the real shop breaking, runs locally (and in the demo video).
+
+## The ten failure types (ground truth)
+
+Each is a real mechanism in the shop, not a fake log line. Every injection also runs with background
+noise (unrelated warnings, retries that succeed) so string matching alone isn't enough.
+
+| Category | How it is injected | What it looks like |
+| --- | --- | --- |
+| `db_unavailable` | shop-api's pool points at a closed port | connection refused on every request |
+| `db_pool_exhausted` | a slow query holds every pooled connection | timeouts acquiring a connection, slow traces |
+| `dependency_slow` | payments-mock adds 3–8 s latency | client timeouts in the payment span |
+| `dependency_errors` | payments-mock returns 503 for a share of calls | errors only on the payment path |
+| `bad_deploy` | a deploy event, then a code path raises on some orders | 500s that start at the deploy |
+| `config_change` | a config change sets an invalid tax region | validation errors that start at the change |
+| `poison_message` | one malformed job enters the worker queue | the same job failing and retrying |
+| `deadlock` | two code paths update inventory rows in opposite order | Postgres deadlock errors under load |
+| `credential_expired` | payments key rotated without the shop knowing | 401s from payments |
+| `worker_crash` | the worker leaks memory until it exits | process restarts, jobs stalled |
+
+A load generator keeps steady order traffic going so there is always telemetry.
+
+**Look-alikes and decoys, fixed before any tuning.** Rules written by the same person who wrote the
+injectors would otherwise score close to 100% by matching the exact strings. So:
+
+- **Pairs that share symptoms:** `db_pool_exhausted` and `dependency_slow` (both slow, both time
+  out); `credential_expired` and `dependency_errors` (both fail at payment; the shop logs the same
+  "payment failed" message and the status code is only in the span); `poison_message` and
+  `worker_crash` (both stall jobs); `bad_deploy` and `config_change` (both start at a change).
+- **Decoys:** in some seeds, a healthy deploy of an unrelated service lands just before a dependency
+  failure, and a burst of harmless warnings starts at the same time.
+- **Neutral incident text:** the detector writes titles and signals from symptoms only ("Error rate
+  above 20% on shop-api"), never words that name a category.
+
+## Data model (app database)
+
+Every tenant table carries `workspace_id`, and every query filters on it.
+
+- `users`, `sessions` (token hash, expiry), `workspaces`, `memberships` (role), `invites`.
+- `ingest_tokens` (hash, workspace).
+- `services`, `spans` (trace id, span id, parent, service, name, start, duration, status, attributes
+  as JSONB), `logs` (time, service, severity, body, trace/span id, attributes, a tsvector for search).
+- `changes`: deploys and config changes, taken from log events with `event.name` of `deploy` or
+  `config_change`.
+- `incidents` (status, severity, title, fingerprint, opened/acked/resolved, assignee), `signals`
+  (what tripped and when), `comments`, `incident_events` (audit trail of the incident).
+- `investigations` (status, model, tokens in/out, cost, started/finished, error), `investigation_steps`
+  (tool name, input, output summary, duration), `diagnoses` (category, summary, evidence refs,
+  confidence, suggested fix), `feedback`.
+- `alert_channels`, `alert_outbox` (delivery attempts, next try).
+- `audit_log` for membership, token and settings changes.
+- `injections`: what the Lab injected, when, with which seed. The ground truth, kept apart from
+  anything the agent can read.
+
+Migrations are numbered SQL files applied by a small runner at start-up.
+
+## The agent
+
+- **Loop:** our own, on the Anthropic Python SDK. The model gets the incident summary and a tool list;
+  we run each tool it calls and return the result; it ends by calling `submit_diagnosis`. Limits per
+  run: 20 tool calls, a token cap, a 3-minute deadline. Hitting a limit ends the run as
+  `inconclusive`, never a guess dressed as an answer.
+- **Tools** (all read-only, all scoped to the incident's workspace and a time window):
+  - `get_incident()`: signals, affected services, first and last seen.
+  - `search_logs(query, service?, severity?, start?, end?, limit)`: full-text search, newest first.
+  - `find_traces(service?, status?, min_duration_ms?, start?, end?, limit)`: trace summaries.
+  - `get_trace(trace_id)`: the span tree with errors and timings.
+  - `list_changes(start, end)`: deploys and config changes.
+  - `compare_windows(service, before, after)`: request rate, error rate and p95 latency before and
+    after a time.
+  - `submit_diagnosis(category, summary, evidence[], confidence, suggested_fix)`: ends the run.
+    Evidence must cite log or span ids the run actually saw; unknown ids are rejected and the model
+    is told so.
+- **Outputs are bounded:** tools return at most a few KB, with counts of what was left out, so one
+  noisy service can't flood the context.
+- **Models:** Claude Sonnet 5.5 by default; the suite also runs Haiku 5.5 for a cost comparison.
+- **Untrusted input:** log lines are written by the monitored system, so they can contain text aimed
+  at the model. Tool results go back as data, the agent has no tool that changes anything, and the
+  suite includes cases with an injected instruction in a log line to check the diagnosis holds.
+- **Spend:** tokens are counted per run and per workspace per day; the cap is checked before each
+  model call.
+
+## The rule-based baseline
+
+Plain code with the same data: a table of patterns per category (error messages, status codes, span
+names, "errors started within 2 minutes of a change") and a tie-break order. It gets the same incident
+and returns one category. It is written before the agent's prompt is tuned, and is not tuned against
+the test seeds.
+
+## Measuring it
+
+- **Suite:** recordings of each of the 10 categories with several seeds, split into a dev set (used
+  while building the prompt and tools) and a test set (run once at the end). Some test seeds add
+  decoys the dev set doesn't have.
+- **Model variance:** the agent runs each test recording 3 times; results report all runs.
+- **Small samples stated as such:** per-category results are counts ("7 of 8"), and the overall
+  accuracy gets a 95% interval.
+- **Scores:** category accuracy (agent vs baseline, per category), evidence precision (do the cited
+  ids belong to the injected failure), inconclusive rate, time to diagnosis, tokens and cost per run.
+- **Every figure comes from a real run.** The results file records commit, model, seed and time.
+- A dry run first estimates cost; every paid run has a `--budget` cap.
+
+## The API (app)
+
+JSON over HTTPS, cookie sessions, workspace in the path.
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/me` | accounts and sessions |
+| `GET/POST /api/workspaces`, `GET/PATCH /api/workspaces/{ws}` | teams and settings (spend cap) |
+| `GET/POST/PATCH/DELETE /api/workspaces/{ws}/members`, `/invites`, `POST /api/invites/{token}/accept` | membership and roles |
+| `GET/POST/DELETE /api/workspaces/{ws}/ingest-tokens` | connecting systems |
+| `GET /api/workspaces/{ws}/incidents?status=&service=&q=&cursor=` | list, filter, search (cursor paging) |
+| `GET/PATCH /api/workspaces/{ws}/incidents/{id}` | detail; acknowledge, assign, resolve |
+| `POST /api/workspaces/{ws}/incidents/{id}/investigations` | start or rerun an investigation |
+| `GET /api/workspaces/{ws}/investigations/{id}?after_step=` | status, new steps and the diagnosis (polled) |
+| `POST /api/workspaces/{ws}/incidents/{id}/comments`, `/feedback` | collaboration and correction |
+| `GET /api/workspaces/{ws}/traces/{trace_id}`, `/logs?…` | evidence viewers |
+| `GET/POST/DELETE /api/workspaces/{ws}/alert-channels`, `POST …/{id}/test` | alerts |
+| `POST /api/workspaces/{ws}/lab/injections`, `GET …/lab/injections` | the Lab |
+| `GET /api/workspaces/{ws}/accuracy` | suite and feedback results |
+| `POST /v1/traces`, `POST /v1/logs` | OTLP/HTTP ingest, `Authorization: Bearer <ingest token>` |
+
+Errors use one shape (`{"error": {"type", "message"}}`) with the usual statuses; `403` for a role
+that can't do something, `404` for another workspace's data (never a hint that it exists).
+
+## Security
+
+- Passwords hashed with Argon2; session tokens random, stored hashed, `HttpOnly`, `Secure`,
+  `SameSite=Lax` cookies, plus a CSRF header check on state-changing requests.
+- Authorisation in one place: every route resolves the membership and role first. Tests check that
+  each route refuses another workspace's ids.
+- Ingest tokens and invite tokens stored hashed; shown once.
+- Webhooks signed with HMAC-SHA256 and a timestamp; Slack URLs treated as secrets. Webhook URLs must
+  be `https` and must not resolve to private, loopback or link-local addresses (checked at send time,
+  not only when saved).
+- Rate limits on login, signup and ingest.
+- Hosted demo: visitors open a read-only demo workspace with recorded investigations. Live AI runs
+  are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), within the workspace cap and a
+  global daily cap. Everyone else can sign up and look around, but can't spend the key.
+- `security-audit` skill pass before shipping.
+
+## The web app
+
+React with TypeScript on Vite, React Router, TanStack Query. Pages: sign in and sign up, incident
+list, incident detail (timeline, diagnosis, trace waterfall, logs, comments), Lab, Accuracy, settings
+(team, members and invites, ingest tokens, alert channels, spend cap). Design work uses impeccable,
+ui-ux-pro-max and taste-skill; charts follow dataviz.
+
+## Code structure
+
+```
+backend/   triage/  (api/, ingest/, detector/, agent/, baseline/, notifier/, db/, auth/)
+           migrations/*.sql   tests/
+shop/      shop_api/, shop_worker/, payments_mock/, loadgen/   (own Dockerfile)
+web/       src/ (pages/, components/, api/)   tests/
+eval/      run_suite.py, seeds/, results/
+docs/      IMPLEMENTATION_PLAN.md, RESULTS.md, architecture diagram
+compose.yaml   .github/workflows/ci.yml
+```
+
+## Testing
+
+- Backend: pytest against a real Postgres (Testcontainers). Unit tests for the detector rules, the
+  baseline, tool output bounds and evidence checks; API tests for auth, roles and tenant isolation;
+  the agent loop tested with a scripted fake model (no paid calls in CI).
+- Shop: each fault injected in a test and its telemetry checked.
+- Web: Vitest and Testing Library for components; one Playwright smoke test of the main flow.
+- CI: ruff, pytest, web typecheck, lint, tests and build, on every push.
+
+## Hosting (free tier)
+
+- **Web on Vercel,** with a rewrite that forwards `/api/*` to the backend, so the browser sees one
+  origin and `SameSite=Lax` session cookies just work. Locally, Vite's dev proxy does the same.
+- **Backend as one free service** (api with the worker loops inside) and **one free Postgres**
+  holding the demo recordings. Free backends sleep when idle, so the first request can take about
+  30 seconds. Current free-tier limits are checked when deploying.
+- **Ingest decodes OTLP protobuf,** gzipped or not, as the Python exporters send it.
+
+## Cut first if days run short
+
+Haiku comparison runs, Slack (keep the generic webhook), the audit log page (keep the table), search
+across incidents (keep filters), the Playwright test.
+
+## Definition of done
+
+- One command runs everything locally; a deployed demo works.
+- Each of the ten failures, injected from the Lab, opens an incident and gets a diagnosis live.
+- RESULTS.md gives agent and baseline accuracy per category on the test set, evidence precision,
+  inconclusive rate, time and cost, from recorded runs.
+- Tenant isolation, roles and auth are tested; CI is green; the security pass is done.
