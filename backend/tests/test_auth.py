@@ -52,3 +52,11 @@ async def test_state_changes_need_the_csrf_header(signed_up):
     r = await c.post("/api/workspaces", json={"name": "Ops"}, headers={"x-requested-with": ""})
     assert (r.status_code, r.json()["error"]["type"]) == (403, "csrf")
     assert (await c.get("/api/me")).status_code == 200  # reads don't need it
+
+
+def test_request_transaction_commits_before_the_response():
+    # With FastAPI's default scope the commit runs after the response is sent, so a client could use a
+    # new session cookie before the session exists. In-process tests can't see that race; this pins it.
+    from triage.auth import Db
+
+    assert Db.__metadata__[0].scope == "function"

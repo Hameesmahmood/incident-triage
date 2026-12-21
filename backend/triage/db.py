@@ -10,7 +10,12 @@ _MIGRATION_LOCK = 7_340_211
 
 def make_pool(url: str, max_size: int = 10) -> AsyncConnectionPool:
     return AsyncConnectionPool(
-        url, min_size=1, max_size=max_size, kwargs={"row_factory": dict_row}, open=False
+        url,
+        min_size=1,
+        max_size=max_size,
+        # No server-side prepared statements: they break behind the transaction poolers free hosts use.
+        kwargs={"row_factory": dict_row, "prepare_threshold": None},
+        open=False,
     )
 
 

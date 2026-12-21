@@ -1,6 +1,8 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Request, Response
 from psycopg.errors import UniqueViolation
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from triage.auth import (
     SESSION_COOKIE,
@@ -18,7 +20,7 @@ router = APIRouter(prefix="/api")
 
 class Signup(BaseModel):
     email: EmailStr
-    name: str = Field(min_length=1, max_length=100)
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     password: str = Field(min_length=10, max_length=256)
 
 
@@ -29,13 +31,14 @@ class Login(BaseModel):
 
 @router.post("/auth/signup", status_code=201)
 async def signup(body: Signup, request: Request, response: Response, conn: Db):
+    password_hash = await hash_password(body.password)
     try:
         async with conn.transaction():
             user = await (
                 await conn.execute(
                     "INSERT INTO users (email, name, password_hash) VALUES (%s, %s, %s)"
                     " RETURNING id, email, name",
-                    [body.email.lower(), body.name.strip(), hash_password(body.password)],
+                    [body.email.lower(), body.name, password_hash],
                 )
             ).fetchone()
     except UniqueViolation:
@@ -51,7 +54,7 @@ async def login(body: Login, request: Request, response: Response, conn: Db):
             "SELECT id, email, name, password_hash FROM users WHERE email = %s", [body.email.lower()]
         )
     ).fetchone()
-    if not verify_password(row["password_hash"] if row else None, body.password):
+    if not await verify_password(row["password_hash"] if row else None, body.password):
         raise ApiError(401, "invalid_credentials", "Email or password is wrong")
     await start_session(conn, response, request, row["id"])
     return {"user": {k: row[k] for k in ("id", "email", "name")}}

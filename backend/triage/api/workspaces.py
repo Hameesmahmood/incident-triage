@@ -1,11 +1,11 @@
 from datetime import timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from triage.auth import CurrentMember, CurrentUser, Db, audit, new_token, role_at_least, token_hash
 from triage.errors import ApiError, not_found
@@ -16,12 +16,15 @@ INVITE_DAYS = 7
 GrantableRole = Literal["viewer", "responder", "admin"]
 
 
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
 class NewWorkspace(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+    name: Name
 
 
 class WorkspaceChanges(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=80)
+    name: Name | None = None
     ai_daily_cap_usd: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=2)
 
 
@@ -33,6 +36,10 @@ class NewInvite(BaseModel):
     role: GrantableRole
 
 
+class InviteAcceptance(BaseModel):
+    token: str = Field(max_length=100)
+
+
 _WORKSPACE_COLUMNS = "id, name, ai_daily_cap_usd, is_demo, created_at"
 
 
@@ -41,7 +48,7 @@ async def create_workspace(body: NewWorkspace, user: CurrentUser, conn: Db):
     ws = await (
         await conn.execute(
             f"INSERT INTO workspaces (name) VALUES (%s) RETURNING {_WORKSPACE_COLUMNS}",  # noqa: S608
-            [body.name.strip()],
+            [body.name],
         )
     ).fetchone()
     await conn.execute(
@@ -86,6 +93,9 @@ async def list_members(m: CurrentMember, conn: Db):
 
 
 async def _target_role(conn, m, user_id: UUID) -> str:
+    # Lock the workspace first so membership changes in it run one at a time. Locking only the target's
+    # row would let two owners demote each other at once, each seeing the other still an owner.
+    await conn.execute("SELECT 1 FROM workspaces WHERE id = %s FOR UPDATE", [m.workspace_id])
     row = await (
         await conn.execute(
             "SELECT role::text FROM memberships WHERE workspace_id = %s AND user_id = %s FOR UPDATE",
@@ -196,13 +206,14 @@ async def revoke_invite(invite_id: UUID, m: CurrentMember, conn: Db):
     await audit(conn, m, "invite.revoked", invite_id=invite_id)
 
 
-@router.post("/invites/{token}/accept")
-async def accept_invite(token: str, user: CurrentUser, conn: Db):
+# The token travels in the body, not the path, so it doesn't end up in access logs.
+@router.post("/invites/accept")
+async def accept_invite(body: InviteAcceptance, user: CurrentUser, conn: Db):
     invite = await (
         await conn.execute(
             "SELECT id, workspace_id, role::text AS role FROM invites WHERE token_hash = %s"
             " AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() FOR UPDATE",
-            [token_hash(token)],
+            [token_hash(body.token)],
         )
     ).fetchone()
     if invite is None:

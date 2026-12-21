@@ -222,7 +222,9 @@ that can't do something, `404` for another workspace's data (never a hint that i
 - Webhooks signed with HMAC-SHA256 and a timestamp; Slack URLs treated as secrets. Webhook URLs must
   be `https` and must not resolve to private, loopback or link-local addresses (checked at send time,
   not only when saved).
-- Rate limits on login, signup and ingest.
+- Rate limits on login, signup and ingest. The first security pass (21 Dec) found these open: no
+  attempt limit on login (medium), unbounded Argon2 work from signup and login (low; also cap
+  concurrent hashing), and signup's "email taken" answer revealing accounts (low; slowed by the limit).
 - Hosted demo: visitors open a read-only demo workspace with recorded investigations. Live AI runs
   are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), within the workspace cap and a
   global daily cap. Everyone else can sign up and look around, but can't spend the key.
@@ -264,6 +266,9 @@ compose.yaml   .github/workflows/ci.yml
   holding the demo recordings. Free backends sleep when idle, so the first request can take about
   30 seconds. Current free-tier limits are checked when deploying.
 - **Ingest decodes OTLP protobuf,** gzipped or not, as the Python exporters send it.
+- **Behind a transaction pooler:** no server-side prepared statements (set off in the pool), and
+  migrations run over the direct database URL, because their session-level advisory lock needs one
+  connection for the whole run.
 
 ## Cut first if days run short
 

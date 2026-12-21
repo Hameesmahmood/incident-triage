@@ -1,3 +1,5 @@
+import asyncio
+
 from psycopg import AsyncConnection
 
 
@@ -9,35 +11,44 @@ async def _workspace(c) -> str:
 
 async def _join(owner, other, ws: str, role: str) -> None:
     token = (await owner.post(f"/api/workspaces/{ws}/invites", json={"role": role})).json()["token"]
-    r = await other.post(f"/api/invites/{token}/accept")
+    r = await other.post("/api/invites/accept", json={"token": token})
     assert r.status_code == 200, r.text
 
 
-async def test_outsiders_get_404_everywhere(signed_up):
+async def test_outsiders_get_404_on_every_workspace_route(app, signed_up):
     owner, outsider = await signed_up(), await signed_up("Eve")
     ws = await _workspace(owner)
-    for method, path, body in [
-        ("GET", f"/api/workspaces/{ws}", None),
-        ("PATCH", f"/api/workspaces/{ws}", {"name": "mine"}),
-        ("GET", f"/api/workspaces/{ws}/members", None),
-        ("POST", f"/api/workspaces/{ws}/invites", {"role": "viewer"}),
-        ("DELETE", f"/api/workspaces/{ws}/members/{owner.user['id']}", None),
-    ]:
-        r = await outsider.request(method, path, json=body)
+    some_id = owner.user["id"]
+    # Built from the app's OpenAPI paths, so a new workspace route is covered without editing this test.
+    routes = [
+        (method.upper(), path)
+        for path, ops in app.openapi()["paths"].items()
+        if "{ws}" in path
+        for method in ops
+    ]
+    assert len(routes) >= 8
+    for method, path in routes:
+        url = path.replace("{ws}", ws).replace("{user_id}", some_id).replace("{invite_id}", some_id)
+        r = await outsider.request(method, url, json={"name": "x", "role": "viewer"})
         assert (r.status_code, r.json()["error"]["type"]) == (404, "not_found"), (method, path)
+
+
+async def test_blank_names_are_rejected(signed_up):
+    c = await signed_up()
+    assert (await c.post("/api/workspaces", json={"name": "   "})).status_code == 400
 
 
 async def test_invite_is_single_use_and_revocable(signed_up):
     owner, bob, carol = await signed_up(), await signed_up("Bob"), await signed_up("Carol")
     ws = await _workspace(owner)
     token = (await owner.post(f"/api/workspaces/{ws}/invites", json={"role": "responder"})).json()["token"]
-    assert (await bob.post(f"/api/invites/{token}/accept")).json()["role"] == "responder"
-    r = await carol.post(f"/api/invites/{token}/accept")
+    assert (await bob.post("/api/invites/accept", json={"token": token})).json()["role"] == "responder"
+    r = await carol.post("/api/invites/accept", json={"token": token})
     assert (r.status_code, r.json()["error"]["type"]) == (404, "invite_invalid")
 
     second = (await owner.post(f"/api/workspaces/{ws}/invites", json={"role": "viewer"})).json()
     assert (await owner.delete(f"/api/workspaces/{ws}/invites/{second['id']}")).status_code == 204
-    assert (await carol.post(f"/api/invites/{second['token']}/accept")).status_code == 404
+    assert (await carol.post("/api/invites/accept", json={"token": second["token"]})).status_code == 404
     roles = {m["name"]: m["role"] for m in (await owner.get(f"/api/workspaces/{ws}/members")).json()}
     assert roles == {"Ada": "owner", "Bob": "responder"}
 
@@ -90,3 +101,18 @@ async def test_membership_changes_are_audited(signed_up, database_url):
     async with await AsyncConnection.connect(database_url) as conn:
         rows = await (await conn.execute("SELECT action FROM audit_log ORDER BY id")).fetchall()
     assert [r[0] for r in rows] == ["invite.created", "invite.accepted", "member.role_changed"]
+
+
+async def test_two_owners_cannot_demote_each_other_at_once(signed_up):
+    owner, bob = await signed_up(), await signed_up("Bob")
+    ws = await _workspace(owner)
+    await _join(owner, bob, ws, "admin")
+    await owner.patch(f"/api/workspaces/{ws}/members/{bob.user['id']}", json={"role": "owner"})
+
+    results = await asyncio.gather(
+        owner.patch(f"/api/workspaces/{ws}/members/{owner.user['id']}", json={"role": "viewer"}),
+        bob.patch(f"/api/workspaces/{ws}/members/{bob.user['id']}", json={"role": "viewer"}),
+    )
+    assert sorted(r.status_code for r in results) == [200, 409]
+    roles = [m["role"] for m in (await owner.get(f"/api/workspaces/{ws}/members")).json()]
+    assert roles.count("owner") == 1

@@ -1,5 +1,6 @@
 """Passwords, sessions, and the dependencies every route uses to find the caller and their role."""
 
+import asyncio
 import hashlib
 import secrets
 from collections.abc import AsyncIterator
@@ -24,15 +25,20 @@ _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("not a real password")
 
 
-def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+async def hash_password(password: str) -> str:
+    # Argon2 is deliberately slow; on the event loop it would stall every other request.
+    return await asyncio.to_thread(_hasher.hash, password)
 
 
-def verify_password(password_hash: str | None, password: str) -> bool:
+def _verify(password_hash: str | None, password: str) -> bool:
     try:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except VerificationError:
         return False
+
+
+async def verify_password(password_hash: str | None, password: str) -> bool:
+    return await asyncio.to_thread(_verify, password_hash, password)
 
 
 def new_token() -> tuple[str, bytes]:
@@ -55,7 +61,9 @@ async def db(request: Request) -> AsyncIterator[AsyncConnection]:
         yield conn
 
 
-Db = Annotated[AsyncConnection, Depends(db)]
+# "function" scope commits before the response is sent. The default ("request") commits after it, so a
+# client could get its session cookie and use it before the session row exists.
+Db = Annotated[AsyncConnection, Depends(db, scope="function")]
 
 
 @dataclass(frozen=True)
