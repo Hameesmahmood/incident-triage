@@ -36,7 +36,8 @@ async def send_confirmation(payload: dict) -> None:
     keep = lab.active == "worker_crash"
     if keep:
         receipts.append(receipt)  # never emptied: this is the leak
-        lab.hit()
+        if len(receipts) > 2:  # before that, memory looks normal
+            lab.hit()
     trace.get_current_span().set_attribute("process.memory_mb", memory_mb())
     await asyncio.sleep(MAIL_SECONDS)
 

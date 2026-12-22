@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, StringConstraints
 
 from triage.auth import CurrentMember, Db, audit, new_token
@@ -12,14 +12,20 @@ from triage.errors import ApiError, not_found
 
 router = APIRouter(prefix="/api/workspaces/{ws}")
 
+MAX_TRACE_SPANS = 2_000
+
 
 class NewIngestToken(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
 @router.post("/ingest-tokens", status_code=201)
-async def create_ingest_token(body: NewIngestToken, m: CurrentMember, conn: Db):
+async def create_ingest_token(body: NewIngestToken, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
+    # On the hosted demo anyone can sign up, so only listed accounts may send data to its small database.
+    allowed = request.app.state.settings.live_run_emails
+    if allowed is not None and m.user.email not in allowed:
+        raise ApiError(403, "forbidden", "This demo doesn't take telemetry from new accounts")
     token, digest = new_token()
     row = await (
         await conn.execute(
@@ -64,13 +70,17 @@ async def get_trace(trace_id: str, m: CurrentMember, conn: Db):
         await conn.execute(
             "SELECT span_id, parent_id, service, name, kind, started_at, duration_ms, status,"
             " status_message, attributes, events FROM spans WHERE workspace_id = %s AND trace_id = %s"
-            " ORDER BY started_at, parent_id NULLS FIRST",
-            [m.workspace_id, trace_id],
+            " ORDER BY started_at, parent_id NULLS FIRST LIMIT %s",
+            [m.workspace_id, trace_id, MAX_TRACE_SPANS + 1],
         )
     ).fetchall()
     if not spans:
         raise not_found("Trace")
-    return {"trace_id": trace_id, "spans": spans}
+    return {
+        "trace_id": trace_id,
+        "spans": spans[:MAX_TRACE_SPANS],
+        "truncated": len(spans) > MAX_TRACE_SPANS,
+    }
 
 
 @router.get("/logs")

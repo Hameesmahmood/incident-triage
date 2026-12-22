@@ -85,6 +85,19 @@ WHERE t ~* '\m(lab|fault|faults|inject|injected|decoy|poison|mock|db_unavailable
 """.replace("|\n|", "|").strip()
 
 
+# Traces recorded as touched by the failure that show nothing wrong. They would count as good evidence, so
+# there must be none. A crash can also show as a confirmation that never arrived.
+UNEXPLAINED = """
+SELECT count(*) FROM (
+    SELECT 1 FROM spans WHERE trace_id = ANY('{%(hits)s}') GROUP BY trace_id
+    HAVING NOT bool_or(status = 'error' OR duration_ms > 3000
+                       OR (attributes ->> 'process.memory_mb')::int > 130
+                       OR (attributes ->> 'job.attempt')::int > 1)
+       AND NOT (%(crash)s AND NOT bool_or(name = 'send confirmation'))
+) x
+"""
+
+
 def sql(text: str, since: str) -> list[str]:
     text = text.replace("%(t)s", f"'{since}'").replace("%%", "%")
     command = ["docker", "compose", "exec", "-T", "app-db", "psql", "-U", "triage", "-AtX", "-c", text]
@@ -156,18 +169,21 @@ def main() -> int:
         fault = control("POST", "/faults", {"category": category, "decoy": category.startswith("dependency")})
         appeared = wait_until(lambda c=category, s=since: present(c, s), APPEARS_WITHIN)
         time.sleep(1)  # let the last hits reach the table
-        hits = len(control("GET", f"/faults/{fault['id']}/hits"))
+        hits = control("GET", f"/faults/{fault['id']}/hits")
         seen = counts(category, since)
         control("DELETE", "/faults/active")
         cleared = wait_until(quiet, CLEARS_WITHIN)
+        query = UNEXPLAINED.replace("%(hits)s", ",".join(hits))
+        unexplained = int(sql(query.replace("%(crash)s", str(category == "worker_crash")), since)[0])
         leaks, example = [*sql(LEAKS, since), ""][:2]
-        ok = appeared is not None and cleared is not None and hits > 0 and leaks == "0" and not premature
+        ok = appeared is not None and cleared is not None and leaks == "0" and not premature
+        ok = ok and len(hits) > 0 and unexplained == 0
         failed += not ok
         took = f"{appeared:.0f}s" if appeared is not None else "never"
         clear = f"{cleared:.0f}s" if cleared is not None else "never"
         print(
             f"{'ok  ' if ok else 'FAIL'} {category:19} appeared {took:>5}  cleared {clear:>5}"
-            f"  symptoms {seen}  traces hit {hits}  leaks {leaks} {example}",
+            f"  symptoms {seen}  traces hit {len(hits)} ({unexplained} healthy)  leaks {leaks} {example}",
             flush=True,
         )
     return 1 if failed else 0

@@ -2,6 +2,7 @@ import asyncio
 import gzip
 import logging
 import time
+from dataclasses import replace
 
 import pytest
 import uvicorn
@@ -241,3 +242,32 @@ async def test_a_flood_of_tiny_records_is_refused(shop):
     r = await shop.post("/v1/logs", content=req.SerializeToString(), headers=shop.otlp)
     assert r.status_code == 413
     assert (await shop.get(f"{shop.ws}/logs")).json()["logs"] == []
+
+
+async def test_a_hosted_app_gives_ingest_tokens_only_to_listed_accounts(shop, app):
+    original = app.state.settings
+    try:
+        app.state.settings = replace(original, live_run_emails=frozenset(["someone@example.com"]))
+        assert (await shop.post(f"{shop.ws}/ingest-tokens", json={"name": "x"})).status_code == 403
+        app.state.settings = replace(original, live_run_emails=frozenset([shop.user["email"]]))
+        assert (await shop.post(f"{shop.ws}/ingest-tokens", json={"name": "x"})).status_code == 201
+    finally:
+        app.state.settings = original
+
+
+async def test_a_flood_of_empty_wrappers_is_refused(shop):
+    # Field 1 with no content, over and over: a million resources, or a million scopes in one resource.
+    empties = b"\x0a\x00" * 1_000_000
+    scopes = b"\x12\x00" * 1_000_000
+    one_resource = b"\x0a" + _varint(len(scopes)) + scopes
+    for body in (empties, one_resource):
+        for path in ("/v1/traces", "/v1/logs"):
+            r = await shop.post(path, content=body, headers=shop.otlp)
+            assert r.status_code == 413
+
+
+def _varint(n: int) -> bytes:
+    out = b""
+    while n > 127:
+        out, n = out + bytes([n & 127 | 128]), n >> 7
+    return out + bytes([n])

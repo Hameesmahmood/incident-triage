@@ -138,17 +138,18 @@ def _parse[M: Message](kind: type[M], body: bytes) -> M:
 
 async def _touch_services(conn, workspace_id: UUID, seen: list[tuple[str, str]]) -> None:
     # Sorted, so two exports naming the same services lock their rows in the same order.
-    for name, at in sorted(dict(sorted(seen)).items()):
-        await conn.execute(
-            "INSERT INTO services (workspace_id, name, last_seen) VALUES (%s, %s, %s)"
-            " ON CONFLICT (workspace_id, name)"
-            " DO UPDATE SET last_seen = greatest(services.last_seen, excluded.last_seen)",
-            [workspace_id, name, at],
-        )
+    latest = sorted(dict(sorted(seen)).items())
+    await conn.execute(
+        "INSERT INTO services (workspace_id, name, last_seen)"
+        " SELECT %s, * FROM unnest(%s::text[], %s::timestamptz[])"
+        " ON CONFLICT (workspace_id, name)"
+        " DO UPDATE SET last_seen = greatest(services.last_seen, excluded.last_seen)",
+        [workspace_id, [name for name, _ in latest], [at for _, at in latest]],
+    )
 
 
 def _span_rows(message: ExportTraceServiceRequest) -> tuple[list[dict], int]:
-    _limit(sum(len(scope.spans) for rs in message.resource_spans for scope in rs.scope_spans))
+    _limit(message.resource_spans, "scope_spans", "spans")
     rows, rejected = [], 0
     for rs in message.resource_spans:
         service, resource = _resource(rs.resource)
@@ -185,7 +186,7 @@ def _span_rows(message: ExportTraceServiceRequest) -> tuple[list[dict], int]:
 
 
 def _log_rows(message: ExportLogsServiceRequest) -> tuple[list[dict], list[dict]]:
-    _limit(sum(len(scope.log_records) for rl in message.resource_logs for scope in rl.scope_logs))
+    _limit(message.resource_logs, "scope_logs", "log_records")
     rows, changes = [], []
     for rl in message.resource_logs:
         service, resource = _resource(rl.resource)
@@ -214,9 +215,13 @@ def _log_rows(message: ExportLogsServiceRequest) -> tuple[list[dict], list[dict]
     return rows, changes
 
 
-def _limit(records: int) -> None:
-    if records > MAX_RECORDS:
-        raise ApiError(413, "too_large", f"Send at most {MAX_RECORDS} records at a time")
+def _limit(resources, scopes: str, records: str) -> None:
+    # Level by level: millions of empty wrappers fit in a small body and are as slow to walk as records.
+    if len(resources) <= MAX_RECORDS and sum(len(getattr(r, scopes)) for r in resources) <= MAX_RECORDS:
+        total = sum(len(getattr(scope, records)) for r in resources for scope in getattr(r, scopes))
+        if total <= MAX_RECORDS:
+            return
+    raise ApiError(413, "too_large", f"Send at most {MAX_RECORDS} records at a time")
 
 
 def _resource(resource) -> tuple[str, dict]:

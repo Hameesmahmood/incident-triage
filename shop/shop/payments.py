@@ -43,12 +43,14 @@ async def charge(body: Charge, x_api_key: Annotated[str, Header()]):
         error_rate = 0.7
     elif active == "dependency_slow":
         delay = random.uniform(3, 8)
-    if active in ("credential_expired", "dependency_errors", "dependency_slow"):
         lab.hit()
     await asyncio.sleep(delay)
     if x_api_key != accepted:
+        lab.hit()
         return JSONResponse({"error": "invalid api key"}, status_code=401)
     if random.random() < error_rate:
+        if active == "dependency_errors":
+            lab.hit()
         return JSONResponse({"error": "unavailable"}, status_code=503)
     return {"status": "paid"}
 
