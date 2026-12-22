@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from triage import errors
-from triage.api import auth, workspaces
+from triage import errors, ingest
+from triage.api import auth, telemetry, workspaces
 from triage.config import Settings
 from triage.db import make_pool, migrate
 
@@ -49,4 +49,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(workspaces.router)
+    app.include_router(telemetry.router)
+    app.include_router(ingest.router)
     return app

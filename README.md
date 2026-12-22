@@ -10,9 +10,22 @@ Work in progress. The plan is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATI
 ## Run it locally
 
 ```sh
-docker compose up --build          # Postgres and the API on :8000
+docker compose up -d --build           # the API on :8000 and the sample shop reporting to it
 cd web && npm install && npm run dev   # the web app, proxying /api to :8000
 ```
+
+The demo account is `demo@example.com` with the password `local demo only`. To cause a failure in the
+shop, list the ten kinds and start one:
+
+```sh
+curl -H "Authorization: Bearer local-control-token" localhost:8100/faults
+curl -H "Authorization: Bearer local-control-token" -H "Content-Type: application/json" \
+     -d '{"category": "deadlock"}' localhost:8100/faults
+curl -H "Authorization: Bearer local-control-token" -X DELETE localhost:8100/faults/active
+```
+
+`python3 shop/check_faults.py` runs all ten in turn and checks that their symptoms reach the app, that
+the shop recovers, and that nothing in the telemetry names the answer.
 
 Backend tests need Docker (they start Postgres with Testcontainers):
 

@@ -9,9 +9,9 @@ from testcontainers.postgres import PostgresContainer
 from triage.app import create_app
 from triage.config import Settings
 
-# Docker Desktop on macOS can't mount its per-user socket path into the cleanup container; the
-# standard path works there and is also the default on Linux.
-os.environ.setdefault("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock")
+# The fixture below removes its own container. The extra cleanup container only helps after a hard kill,
+# and on Docker Desktop it sometimes fails to start and takes the whole run with it.
+os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
 _emails = itertools.count()
 

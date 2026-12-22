@@ -20,6 +20,9 @@ dev = [
     "pytest-asyncio>=1.5",
     "testcontainers[postgres]>=4.15",
     "ruff>=0.17",
+    "opentelemetry-sdk>=1.46",
+    "opentelemetry-exporter-otlp-proto-http>=1.46",
+    "opentelemetry-instrumentation-logging>=0.67b2",
 ]
 
 [build-system]

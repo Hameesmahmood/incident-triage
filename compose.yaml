@@ -1,4 +1,20 @@
-# Local stack. The sample shop and the worker join here as they are built.
+# The whole local stack: the triage app and the sample shop that reports to it.
+# The passwords and tokens here are for local use, so every port is open to this machine only.
+x-shop: &shop
+  build: ./shop
+  image: incident-triage-shop
+  restart: always
+
+x-shop-env: &shop-env
+  DATABASE_URL: postgresql://shop:shop@shop-db:5432/shop
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://api:8000
+  OTEL_EXPORTER_OTLP_HEADERS: authorization=Bearer%20local-shop-token
+  OTEL_EXPORTER_OTLP_COMPRESSION: gzip
+  # Send twice a second: a process that is killed loses only what it hasn't sent.
+  OTEL_BSP_SCHEDULE_DELAY: "500"
+  OTEL_BLRP_SCHEDULE_DELAY: "500"
+  OTEL_SEMCONV_STABILITY_OPT_IN: http
+
 services:
   app-db:
     image: postgres:18-alpine
@@ -7,24 +23,104 @@ services:
       POSTGRES_PASSWORD: triage
       POSTGRES_DB: triage
     ports:
-      - "5435:5432"
+      - "127.0.0.1:5435:5432"
     volumes:
       - app-db:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "triage"]
+    healthcheck: &pg-health
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER"]
       interval: 2s
       retries: 15
 
-  api:
+  seed:
     build: ./backend
+    image: incident-triage-backend
+    command: python -m triage.seed_local
+    environment:
+      DATABASE_URL: postgresql://triage:triage@app-db:5432/triage
+      DEMO_EMAIL: demo@example.com
+      DEMO_PASSWORD: local demo only
+      SHOP_INGEST_TOKEN: local-shop-token
+    depends_on:
+      app-db:
+        condition: service_healthy
+
+  api:
+    image: incident-triage-backend
     environment:
       DATABASE_URL: postgresql://triage:triage@app-db:5432/triage
       COOKIE_SECURE: "0"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
-      app-db:
+      seed:
+        condition: service_completed_successfully
+
+  shop-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    healthcheck: *pg-health
+
+  control:
+    <<: *shop
+    command: uvicorn shop.control:app --host 0.0.0.0 --port 8100
+    environment:
+      DATABASE_URL: postgresql://shop:shop@shop-db:5432/shop
+      CONTROL_TOKEN: local-control-token
+    ports:
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      shop-db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/healthz')"]
+      interval: 2s
+      retries: 15
+
+  payments:
+    <<: *shop
+    # No log config: uvicorn's messages then reach the root logger, and so OpenTelemetry.
+    command: &uvicorn python -c "import os, uvicorn; uvicorn.run(os.environ['APP'], host='0.0.0.0', port=8000, log_config=None)"
+    environment:
+      <<: *shop-env
+      APP: shop.payments:app
+      OTEL_SERVICE_NAME: payments
+    depends_on: &after-control
+      control:
+        condition: service_healthy
+
+  shop-api:
+    <<: *shop
+    command: *uvicorn
+    environment:
+      <<: *shop-env
+      APP: shop.api:app
+      OTEL_SERVICE_NAME: shop-api
+      PAYMENTS_URL: http://payments:8000
+      PAYMENTS_KEY: pk_live_a1
+    depends_on: *after-control
+
+  shop-worker:
+    <<: *shop
+    command: python -m shop.worker
+    environment:
+      <<: *shop-env
+      OTEL_SERVICE_NAME: shop-worker
+    # One of the failures leaks memory until this limit kills the process. No swap to hide in.
+    mem_limit: 256m
+    memswap_limit: 256m
+    depends_on: *after-control
+
+  storefront:
+    <<: *shop
+    command: python -m shop.storefront
+    environment:
+      <<: *shop-env
+      OTEL_SERVICE_NAME: storefront
+      SHOP_URL: http://shop-api:8000
+    depends_on: *after-control
 
 volumes:
   app-db:

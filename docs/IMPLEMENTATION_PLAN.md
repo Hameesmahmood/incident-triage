@@ -19,7 +19,8 @@ If the agent can't beat the rules on some kind of failure, the write-up says so.
 ## Non-goals
 
 - **Being a monitoring product.** No metrics database, dashboards of arbitrary queries, or retention
-  policies. Telemetry is stored to serve incidents, and old data is deleted after 7 days.
+  policies. Telemetry is stored to serve incidents, and old data is deleted after 7 days. Workspaces
+  that hold recordings are exempt, because recordings keep their original timestamps.
 - **Taking action.** The agent reads; it never restarts, rolls back or changes anything. Fixes are
   suggestions for a person.
 - **An agent framework.** Our own loop on Anthropic's Python SDK, so the tool design is visible.
@@ -51,7 +52,7 @@ If the agent can't beat the rules on some kind of failure, the write-up says so.
  ┌───────────────┐  OTLP/HTTP   ┌───────────────────────────────────────────┐
  │ shop-api      │─────────────▶│ api (FastAPI)                             │
  │ shop-worker   │  logs+traces │  /v1/traces, /v1/logs  (ingest, token)    │
- │ payments-mock │              │  /api/...              (app, session)     │
+ │ payments      │              │  /api/...              (app, session)     │
  └──────┬────────┘              │  /api/... polled for live steps           │
         │ fault flags           ├───────────────────────────────────────────┤
         ▼                       │ worker (one process, three loops)         │
@@ -72,8 +73,14 @@ If the agent can't beat the rules on some kind of failure, the write-up says so.
   works through any proxy, and the timeline shows tool calls, not streamed tokens, so nothing is lost.
 - **The shop** is a separate app with its own database, so its failures are real: real connection
   errors, a real deadlock, a real worker crash. It only talks to the triage app through OpenTelemetry
-  and a small fault-control endpoint the Lab calls.
-- **Processes:** `api`, `worker`, `shop-api`, `shop-worker`, `payments-mock`, two Postgres. One
+  and a small fault-control service (`control`) the Lab calls.
+- **Faults live in a table, not in a process.** Each shop process polls it over its own connection,
+  outside the pool, so a fault survives the crash it causes and can still be switched off while the
+  shop's pool is broken.
+- **One shop, one workspace.** The shop's ingest token belongs to a single workspace, so the Lab is
+  offered only there. Locally a seed step creates that workspace, its token and a demo account.
+- **Processes:** `api`, `worker`, `shop-api`, `shop-worker`, `payments`, `control`, `loadgen`, two
+  Postgres. One
   `docker compose up` runs everything locally. The worker's loops can also run inside the api
   process (`RUN_WORKER_IN_API=1`), which is how the hosted demo runs on one service.
 
@@ -85,7 +92,9 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 
 - **The eval runs on recordings,** so every model and the baseline see exactly the same incident,
   and reruns cost only the model calls.
-- **The hosted demo is loaded with recordings** and the investigations already run on them. The live
+- **Recording takes real time.** About 70 recordings at 4 minutes each is close to 5 hours for one shop,
+  so they run unattended, or on two or three copies of the shop at once.
+- **The hosted demo is loaded with a selection of recordings** and the investigations already run on them. The live
   Lab, with the real shop breaking, runs locally (and in the demo video).
 
 ## The ten failure types (ground truth)
@@ -93,18 +102,23 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 Each is a real mechanism in the shop, not a fake log line. Every injection also runs with background
 noise (unrelated warnings, retries that succeed) so string matching alone isn't enough.
 
+**The answer must not leak.** Fault control is never traced or logged to the app, service and function
+names are the ones a real shop would have, and a check searches all telemetry for the category names and
+for words like "fault" and "inject", expecting none. The shop records which traces a fault touched in
+its own database (`fault_hits`), which is what evidence precision is scored against.
+
 | Category | How it is injected | What it looks like |
 | --- | --- | --- |
-| `db_unavailable` | shop-api's pool points at a closed port | connection refused on every request |
+| `db_unavailable` | shop-api's pool points at a closed port | every request times out waiting for a connection; "connection refused" only in the pool's own log |
 | `db_pool_exhausted` | a slow query holds every pooled connection | timeouts acquiring a connection, slow traces |
-| `dependency_slow` | payments-mock adds 3–8 s latency | client timeouts in the payment span |
-| `dependency_errors` | payments-mock returns 503 for a share of calls | errors only on the payment path |
+| `dependency_slow` | payments answers 3–8 s late | slow payment spans, some past the client's 5 s timeout |
+| `dependency_errors` | payments returns 503 for a share of calls | errors only on the payment path |
 | `bad_deploy` | a deploy event, then a code path raises on some orders | 500s that start at the deploy |
 | `config_change` | a config change sets an invalid tax region | validation errors that start at the change |
 | `poison_message` | one malformed job enters the worker queue | the same job failing and retrying |
 | `deadlock` | two code paths update inventory rows in opposite order | Postgres deadlock errors under load |
 | `credential_expired` | payments key rotated without the shop knowing | 401s from payments |
-| `worker_crash` | the worker leaks memory until it exits | process restarts, jobs stalled |
+| `worker_crash` | the worker leaks memory until the container's limit kills it | process restarts, rising memory in heartbeats, jobs stalled |
 
 A load generator keeps steady order traffic going so there is always telemetry.
 
@@ -126,8 +140,10 @@ Every tenant table carries `workspace_id`, and every query filters on it.
 
 - `users`, `sessions` (token hash, expiry), `workspaces`, `memberships` (role), `invites`.
 - `ingest_tokens` (hash, workspace).
-- `services`, `spans` (trace id, span id, parent, service, name, start, duration, status, attributes
-  as JSONB), `logs` (time, service, severity, body, trace/span id, attributes, a tsvector for search).
+- `services`, `spans` (trace id, span id, parent, service, name, kind, start, duration, status,
+  attributes and events as JSONB; exceptions arrive as events), `logs` (time, service, severity, body,
+  trace/span id, attributes, a tsvector for search). A log's id is a hash of its content, so a retried
+  export isn't stored twice and evidence ids stay the same when a recording is loaded elsewhere.
 - `changes`: deploys and config changes, taken from log events with `event.name` of `deploy` or
   `config_change`.
 - `incidents` (status, severity, title, fingerprint, opened/acked/resolved, assignee), `signals`
@@ -196,7 +212,7 @@ JSON over HTTPS, cookie sessions, workspace in the path.
 | --- | --- |
 | `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/me` | accounts and sessions |
 | `GET/POST /api/workspaces`, `GET/PATCH /api/workspaces/{ws}` | teams and settings (spend cap) |
-| `GET/POST/PATCH/DELETE /api/workspaces/{ws}/members`, `/invites`, `POST /api/invites/{token}/accept` | membership and roles |
+| `GET/POST/PATCH/DELETE /api/workspaces/{ws}/members`, `/invites`, `POST /api/invites/accept` (token in the body, so it stays out of access logs) | membership and roles |
 | `GET/POST/DELETE /api/workspaces/{ws}/ingest-tokens` | connecting systems |
 | `GET /api/workspaces/{ws}/incidents?status=&service=&q=&cursor=` | list, filter, search (cursor paging) |
 | `GET/PATCH /api/workspaces/{ws}/incidents/{id}` | detail; acknowledge, assign, resolve |
@@ -225,9 +241,11 @@ that can't do something, `404` for another workspace's data (never a hint that i
 - Rate limits on login, signup and ingest. The first security pass (21 Dec) found these open: no
   attempt limit on login (medium), unbounded Argon2 work from signup and login (low; also cap
   concurrent hashing), and signup's "email taken" answer revealing accounts (low; slowed by the limit).
-- Hosted demo: visitors open a read-only demo workspace with recorded investigations. Live AI runs
-  are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), within the workspace cap and a
-  global daily cap. Everyone else can sign up and look around, but can't spend the key.
+- Ingest bodies are capped at 4 MB before and after decompression and 10,000 records.
+- Hosted demo: visitors open a read-only demo workspace with recorded investigations. Live AI runs and
+  new ingest tokens are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), and AI runs also
+  stay within the workspace cap and a global daily cap. Everyone else can sign up and look around, but
+  can't spend the key or fill the database.
 - `security-audit` skill pass before shipping.
 
 ## The web app
@@ -240,9 +258,8 @@ ui-ux-pro-max and taste-skill; charts follow dataviz.
 ## Code structure
 
 ```
-backend/   triage/  (api/, ingest/, detector/, agent/, baseline/, notifier/, db/, auth/)
-           migrations/*.sql   tests/
-shop/      shop_api/, shop_worker/, payments_mock/, loadgen/   (own Dockerfile)
+backend/   triage/  (api/, migrations/*.sql, ingest, detector, agent, baseline, notifier)   tests/
+shop/      shop/  (api, worker, payments, control, loadgen)   check_faults.py   (one image)
 web/       src/ (pages/, components/, api/)   tests/
 eval/      run_suite.py, seeds/, results/
 docs/      IMPLEMENTATION_PLAN.md, RESULTS.md, architecture diagram
@@ -254,7 +271,8 @@ compose.yaml   .github/workflows/ci.yml
 - Backend: pytest against a real Postgres (Testcontainers). Unit tests for the detector rules, the
   baseline, tool output bounds and evidence checks; API tests for auth, roles and tenant isolation;
   the agent loop tested with a scripted fake model (no paid calls in CI).
-- Shop: each fault injected in a test and its telemetry checked.
+- Shop: a script injects each fault into the running stack and checks the telemetry that arrives, and
+  that nothing in it names the answer.
 - Web: Vitest and Testing Library for components; one Playwright smoke test of the main flow.
 - CI: ruff, pytest, web typecheck, lint, tests and build, on every push.
 

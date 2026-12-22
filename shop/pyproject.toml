@@ -1,0 +1,37 @@
+[project]
+name = "shop"
+version = "0.1.0"
+description = "A sample shop that breaks on demand and reports to incident-triage over OpenTelemetry"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.58",
+    "psycopg[binary,pool]>=3.3",
+    "httpx>=0.29",
+    "opentelemetry-sdk>=1.46",
+    "opentelemetry-exporter-otlp-proto-http>=1.46",
+    "opentelemetry-instrumentation-fastapi>=0.67b2",
+    "opentelemetry-instrumentation-httpx>=0.67b2",
+    "opentelemetry-instrumentation-logging>=0.67b2",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.17"]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["shop*"]
+
+[tool.setuptools.package-data]
+shop = ["schema.sql"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "S"]
+ignore = ["S101", "S311"] # S311: random here drives traffic, not secrets

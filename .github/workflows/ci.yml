@@ -27,6 +27,22 @@ jobs:
       - name: Tests (real Postgres via Testcontainers; no API keys)
         run: pytest -q
 
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Lint
+        run: pip install "ruff>=0.17" && ruff check shop && ruff format --check shop
+      - run: docker compose up -d --build
+      - name: Cause each of the ten failures and check what reaches the app
+        run: python shop/check_faults.py
+      - if: failure()
+        run: docker compose logs --tail 100
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10

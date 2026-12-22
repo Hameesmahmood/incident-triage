@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from psycopg import DataError
 from starlette.exceptions import HTTPException
 
 
@@ -30,6 +31,11 @@ def install(app: FastAPI) -> None:
         return JSONResponse(
             _body("invalid_request", "The request is invalid", fields=fields), status_code=400
         )
+
+    @app.exception_handler(DataError)
+    async def unstorable(_: Request, e: DataError):
+        # A value that passed validation but Postgres can't hold, such as text with a NUL in it.
+        return JSONResponse(_body("invalid_request", "The request holds an invalid value"), status_code=400)
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, e: HTTPException):
