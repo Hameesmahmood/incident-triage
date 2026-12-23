@@ -1,5 +1,3 @@
-import binascii
-from base64 import urlsafe_b64decode, urlsafe_b64encode
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -8,6 +6,7 @@ from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, StringConstraints
 
 from triage.auth import CurrentMember, Db, audit, new_token
+from triage.cursors import read_cursor, write_cursor
 from triage.errors import ApiError, not_found
 
 router = APIRouter(prefix="/api/workspaces/{ws}")
@@ -111,7 +110,7 @@ async def list_logs(
             args.append(value)
     if cursor:
         where.append("(at, id) < (%s, %s)")
-        args += _read_cursor(cursor)
+        args += read_cursor(cursor)
     rows = await (
         await conn.execute(
             "SELECT id, at, service, severity, body, trace_id, span_id, attributes FROM logs"  # noqa: S608
@@ -121,7 +120,7 @@ async def list_logs(
     ).fetchall()
     page = rows[:limit]
     more = len(rows) > limit
-    return {"logs": page, "next_cursor": _cursor(page[-1]["at"], page[-1]["id"]) if more else None}
+    return {"logs": page, "next_cursor": write_cursor(page[-1]["at"], page[-1]["id"]) if more else None}
 
 
 @router.get("/changes")
@@ -134,16 +133,3 @@ async def list_changes(m: CurrentMember, conn: Db):
             [m.workspace_id],
         )
     ).fetchall()
-
-
-def _cursor(at: datetime, id: str) -> str:
-    # The time alone isn't unique; the id breaks ties so no row is skipped or repeated.
-    return urlsafe_b64encode(f"{at.isoformat()} {id}".encode()).decode()
-
-
-def _read_cursor(cursor: str) -> tuple[datetime, str]:
-    try:
-        at, id = urlsafe_b64decode(cursor).decode().split(" ")
-        return datetime.fromisoformat(at), id
-    except (binascii.Error, ValueError) as e:
-        raise ApiError(400, "invalid_request", "The cursor is not valid") from e

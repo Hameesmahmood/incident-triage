@@ -3,7 +3,8 @@
 x-shop: &shop
   build: ./shop
   image: incident-triage-shop
-  restart: always
+  # Restarted after a crash (one of the failures), but not after `docker compose stop`.
+  restart: unless-stopped
 
 x-shop-env: &shop-env
   DATABASE_URL: postgresql://shop:shop@shop-db:5432/shop
@@ -51,6 +52,19 @@ services:
       COOKIE_SECURE: "0"
     ports:
       - "127.0.0.1:8000:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  # Opens incidents and runs investigations. Without ANTHROPIC_API_KEY in .env, those stay queued.
+  worker:
+    image: incident-triage-backend
+    command: python -m triage.worker
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://triage:triage@app-db:5432/triage
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AGENT_MODEL: ${AGENT_MODEL:-}
     depends_on:
       seed:
         condition: service_completed_successfully

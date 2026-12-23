@@ -136,7 +136,8 @@ injectors would otherwise score close to 100% by matching the exact strings. So:
 
 ## Data model (app database)
 
-Every tenant table carries `workspace_id`, and every query filters on it.
+Every tenant table carries `workspace_id`, and every query filters on it. Rows that belong to an incident
+or an investigation are reached only through it.
 
 - `users`, `sessions` (token hash, expiry), `workspaces`, `memberships` (role), `invites`.
 - `ingest_tokens` (hash, workspace).
@@ -148,9 +149,9 @@ Every tenant table carries `workspace_id`, and every query filters on it.
   `config_change`.
 - `incidents` (status, severity, title, fingerprint, opened/acked/resolved, assignee), `signals`
   (what tripped and when), `comments`, `incident_events` (audit trail of the incident).
-- `investigations` (status, model, tokens in/out, cost, started/finished, error), `investigation_steps`
-  (tool name, input, output summary, duration), `diagnoses` (category, summary, evidence refs,
-  confidence, suggested fix), `feedback`.
+- `investigations` (status, model, the window it may read, tokens, cost, and the diagnosis: category,
+  summary, evidence, confidence, suggested fix), `investigation_steps` (tool, input, output, what its short
+  names stand for, duration), `feedback`.
 - `alert_channels`, `alert_outbox` (delivery attempts, next try).
 - `audit_log` for membership, token and settings changes.
 - `injections`: what the Lab injected, when, with which seed. The ground truth, kept apart from
@@ -160,29 +161,51 @@ Migrations are numbered SQL files applied by a small runner at start-up.
 
 ## The agent
 
-- **Loop:** our own, on the Anthropic Python SDK. The model gets the incident summary and a tool list;
+- **Loop:** our own, on the Anthropic Python SDK. The model gets the incident (title, symptoms, services,
+  the times it may read) and a tool list;
   we run each tool it calls and return the result; it ends by calling `submit_diagnosis`. Limits per
-  run: 20 tool calls, a token cap, a 3-minute deadline. Hitting a limit ends the run as
+  run: 20 tool calls, $0.50, a 3-minute deadline. Hitting a limit ends the run as
   `inconclusive`, never a guess dressed as an answer.
 - **Tools** (all read-only, all scoped to the incident's workspace and a time window):
-  - `get_incident()`: signals, affected services, first and last seen.
-  - `search_logs(query, service?, severity?, start?, end?, limit)`: full-text search, newest first.
-  - `find_traces(service?, status?, min_duration_ms?, start?, end?, limit)`: trace summaries.
+  - `search_logs(query?, service?, min_severity?, start?, end?, limit)`: full-text search, newest first,
+    with similar messages counted together.
+  - `find_traces(service?, operation?, status?, min_duration_ms?, start?, end?, limit)`: trace summaries.
   - `get_trace(trace_id)`: the span tree with errors and timings.
   - `list_changes(start, end)`: deploys and config changes.
-  - `compare_windows(service, before, after)`: request rate, error rate and p95 latency before and
+  - `compare_windows(service, at, minutes)`: count, error share and p95 latency per operation before and
     after a time.
   - `submit_diagnosis(category, summary, evidence[], confidence, suggested_fix)`: ends the run.
-    Evidence must cite log or span ids the run actually saw; unknown ids are rejected and the model
-    is told so.
+    Evidence must cite something the run was shown; anything else is rejected and the model is told so.
+- **Short names instead of ids.** Results call things `L3` (a log), `S7` (a span), `T2` (a trace) or `C1`
+  (a change). They cost fewer tokens than 32-character ids and can't be miscopied, and each step stores
+  what its names stand for.
+- **A fixed view.** The window a run may read is stored on its row when it starts and is in every query, so
+  the same run on a recording sees the same telemetry.
 - **Outputs are bounded:** tools return at most a few KB, with counts of what was left out, so one
   noisy service can't flood the context.
-- **Models:** Claude Sonnet 5.5 by default; the suite also runs Haiku 5.5 for a cost comparison.
+- **Models:** Claude Sonnet 5.6 by default (`AGENT_MODEL` changes it); the suite also runs Haiku 5.5 for a cost comparison.
 - **Untrusted input:** log lines are written by the monitored system, so they can contain text aimed
   at the model. Tool results go back as data, the agent has no tool that changes anything, and the
   suite includes cases with an injected instruction in a log line to check the diagnosis holds.
 - **Spend:** tokens are counted per run and per workspace per day; the cap is checked before each
-  model call.
+  model call, against the most that call could cost. Investigations start by themselves only in workspaces
+  that turned that on. A run whose worker died is marked failed and not repeated, so it isn't paid for twice.
+
+## The detector
+
+Every five seconds, four rules look at the last minute or two of each workspace. They describe symptoms and
+work for any system that sends OpenTelemetry:
+
+| Rule | Trips when |
+| --- | --- |
+| Failing requests | at least 10% of a service's requests failed, and at least 5 |
+| Slow requests | a service's 95th percentile is 2 s or more |
+| Exceptions | a service logged 3 exceptions in two minutes |
+| Late jobs | 5 background jobs started over 10 s after the request that queued them |
+
+A signal joins the workspace's unresolved incident if that one had a signal in the last five minutes;
+otherwise it opens a new one. An opened incident waits 30 seconds before it is investigated, so there is
+something to read.
 
 ## The rule-based baseline
 

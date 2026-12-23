@@ -10,7 +10,8 @@ Work in progress. The plan is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATI
 ## Run it locally
 
 ```sh
-docker compose up -d --build           # the API on :8000 and the sample shop reporting to it
+echo "ANTHROPIC_API_KEY=..." > .env     # optional: without it, investigations wait in the queue
+docker compose up -d --build           # the API on :8000, the worker, and the sample shop reporting to it
 cd web && npm install && npm run dev   # the web app, proxying /api to :8000
 ```
 
@@ -23,6 +24,11 @@ curl -H "Authorization: Bearer local-control-token" -H "Content-Type: applicatio
      -d '{"category": "deadlock"}' localhost:8100/faults
 curl -H "Authorization: Bearer local-control-token" -X DELETE localhost:8100/faults/active
 ```
+
+The worker opens an incident within about a minute. It investigates by itself only in workspaces with
+`auto_investigate` turned on (`PATCH /api/workspaces/{id}`), because each investigation costs money; the
+workspace's `ai_daily_cap_usd` ($2.00 to start with) limits the total per day. Otherwise start one with
+`POST /api/workspaces/{id}/incidents/{id}/investigations`.
 
 `python3 shop/check_faults.py` runs all ten in turn and checks that their symptoms reach the app, that
 the shop recovers, and that nothing in the telemetry names the answer.

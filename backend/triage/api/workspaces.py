@@ -26,6 +26,7 @@ class NewWorkspace(BaseModel):
 class WorkspaceChanges(BaseModel):
     name: Name | None = None
     ai_daily_cap_usd: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=2)
+    auto_investigate: bool | None = None
 
 
 class RoleChange(BaseModel):
@@ -40,7 +41,7 @@ class InviteAcceptance(BaseModel):
     token: str = Field(max_length=100)
 
 
-_WORKSPACE_COLUMNS = "id, name, ai_daily_cap_usd, is_demo, created_at"
+_WORKSPACE_COLUMNS = "id, name, ai_daily_cap_usd, auto_investigate, is_demo, created_at"
 
 
 @router.post("/workspaces", status_code=201)

@@ -3,9 +3,11 @@ import os
 
 import httpx
 import pytest
+from argon2 import PasswordHasher
 from psycopg import AsyncConnection
 from testcontainers.postgres import PostgresContainer
 
+from triage import auth
 from triage.app import create_app
 from triage.config import Settings
 
@@ -13,12 +15,18 @@ from triage.config import Settings
 # and on Docker Desktop it sometimes fails to start and takes the whole run with it.
 os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
 
+# Real strength costs a large part of a second and 64 MB per account, and no test is about that.
+auth._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+auth._DUMMY_HASH = auth._hasher.hash("not a real password")
+
 _emails = itertools.count()
 
 
 @pytest.fixture(scope="session")
 def database_url():
-    with PostgresContainer("postgres:18-alpine", driver=None) as pg:
+    # Nothing here has to survive a power cut, so don't wait for the disk.
+    pg = PostgresContainer("postgres:18-alpine", driver=None).with_command("postgres -c fsync=off")
+    with pg:
         yield pg.get_connection_url()
 
 
@@ -68,3 +76,18 @@ def signed_up(client):
         return c
 
     return make
+
+
+@pytest.fixture
+async def shop(signed_up):
+    """An owner, their workspace path, and the headers an exporter in it would send."""
+    owner = await signed_up()
+    ws = (await owner.post("/api/workspaces", json={"name": "Shop"})).json()["id"]
+    r = await owner.post(f"/api/workspaces/{ws}/ingest-tokens", json={"name": "shop"})
+    assert r.status_code == 201, r.text
+    owner.ws = f"/api/workspaces/{ws}"
+    owner.otlp = {
+        "authorization": f"Bearer {r.json()['token']}",
+        "content-type": "application/x-protobuf",
+    }
+    return owner

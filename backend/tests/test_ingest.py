@@ -26,21 +26,6 @@ SPAN = "b7ad6b7169203331"
 
 
 @pytest.fixture
-async def shop(signed_up):
-    """An owner, their workspace path, and the headers an exporter in it would send."""
-    owner = await signed_up()
-    ws = (await owner.post("/api/workspaces", json={"name": "Shop"})).json()["id"]
-    r = await owner.post(f"/api/workspaces/{ws}/ingest-tokens", json={"name": "shop"})
-    assert r.status_code == 201, r.text
-    owner.ws = f"/api/workspaces/{ws}"
-    owner.otlp = {
-        "authorization": f"Bearer {r.json()['token']}",
-        "content-type": "application/x-protobuf",
-    }
-    return owner
-
-
-@pytest.fixture
 async def server(app):
     s = uvicorn.Server(uvicorn.Config(app, port=0, lifespan="off", log_level="error"))
     task = asyncio.create_task(s.serve())

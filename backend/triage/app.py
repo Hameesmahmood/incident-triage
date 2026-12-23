@@ -1,12 +1,14 @@
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from triage import errors, ingest
-from triage.api import auth, telemetry, workspaces
+from triage.api import auth, incidents, telemetry, workspaces
 from triage.config import Settings
 from triage.db import make_pool, migrate
+from triage.worker import run_loops
 
 # Browsers can't add a custom header to a cross-site request without a CORS preflight, which this API
 # never allows, so requiring one on every state-changing call blocks cross-site request forgery.
@@ -22,7 +24,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await migrate(settings.database_url)
         async with make_pool(settings.database_url) as pool:
             app.state.pool = pool
+            loops = asyncio.create_task(run_loops(pool, settings)) if settings.worker_in_api else None
             yield
+            if loops:
+                loops.cancel()
+                await asyncio.gather(loops, return_exceptions=True)
 
     app = FastAPI(
         title="incident-triage", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
@@ -50,5 +56,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth.router)
     app.include_router(workspaces.router)
     app.include_router(telemetry.router)
+    app.include_router(incidents.router)
     app.include_router(ingest.router)
     return app
