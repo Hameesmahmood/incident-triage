@@ -55,6 +55,10 @@ services:
     depends_on:
       seed:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 2s
+      retries: 15
 
   # Opens incidents and runs investigations. Without ANTHROPIC_API_KEY in .env, those stay queued.
   worker:

@@ -320,7 +320,8 @@ class Toolbox:
             " AND at >= %(from)s AND at <= %(as_of)s ORDER BY at, id LIMIT 20",
             trace=ref["trace_id"],
         )
-        title = self._name(shown, "trace", ref["trace_id"], ref["trace_id"])
+        began = min(x.get("started_at") or x["at"] for x in [*spans, *logs])
+        title = self._name(shown, "trace", ref["trace_id"], ref["trace_id"], at=began.isoformat())
 
         def line(item: tuple[int, dict]) -> str:
             depth, s = item

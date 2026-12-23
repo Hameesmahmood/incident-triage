@@ -98,6 +98,16 @@ async def test_a_trace_shows_its_tree_errors_and_logs(shop, tools):
     assert {r["trace_id"] for r in out.refs.values()} == {trace}
 
 
+async def test_a_trace_opened_from_a_log_knows_when_it_began(shop, tools):
+    t = Telemetry()
+    trace, _ = t.span(ago(10))
+    t.log(ago(9), "Payment failed", trace=trace)
+    await t.send(shop)
+    await tools.call("search_logs", LOGS)
+    out = await tools.call("get_trace", {"trace": "L1"})
+    assert out.refs["T1"]["at"] == ago(10).isoformat()
+
+
 async def test_output_stays_small_and_says_what_was_left_out(shop, tools):
     t = Telemetry()
     for i in range(300):

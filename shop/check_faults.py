@@ -1,5 +1,5 @@
 """Start each failure in the running stack and check that its symptoms reach the triage app, that they
-stop afterwards, and that nothing in the telemetry gives the answer away.
+stop afterwards, that nothing in the telemetry gives the answer away, and that an incident is opened.
 
     docker compose up -d --build --wait && python shop/check_faults.py [category ...]
 """
@@ -15,9 +15,11 @@ ROOT = Path(__file__).parent.parent
 CONTROL = "http://127.0.0.1:8100"
 APPEARS_WITHIN = 90
 CLEARS_WITHIN = 60
+DETECTED_WITHIN = 60
 QUIET_SECONDS = 4
 
 ERROR_SPAN = "SELECT count(*) FROM spans WHERE started_at > %(t)s AND "
+INCIDENTS = "SELECT count(*) FROM incidents WHERE opened_at > %(t)s"
 LAST_BACKLOG = (
     "SELECT severity FROM logs WHERE body LIKE '%%confirmations waiting%%' ORDER BY at DESC LIMIT 1"
 )
@@ -162,12 +164,15 @@ def main() -> int:
         return 1
     failed = 0
     for category in chosen:
+        # The detector ignores what came before an incident was resolved, so each failure opens its own.
+        sql("UPDATE incidents SET status = 'resolved', resolved_at = now() WHERE status <> 'resolved'", "")
         before = now()
         time.sleep(2)
         premature = present(category, before)
         since = now()
         fault = control("POST", "/faults", {"category": category, "decoy": category.startswith("dependency")})
         appeared = wait_until(lambda c=category, s=since: present(c, s), APPEARS_WITHIN)
+        opened = wait_until(lambda s=since: sql(INCIDENTS, s)[0] != "0", DETECTED_WITHIN)
         time.sleep(1)  # let the last hits reach the table
         hits = control("GET", f"/faults/{fault['id']}/hits")
         seen = counts(category, since)
@@ -177,13 +182,15 @@ def main() -> int:
         unexplained = int(sql(query.replace("%(crash)s", str(category == "worker_crash")), since)[0])
         leaks, example = [*sql(LEAKS, since), ""][:2]
         ok = appeared is not None and cleared is not None and leaks == "0" and not premature
-        ok = ok and len(hits) > 0 and unexplained == 0
+        ok = ok and len(hits) > 0 and unexplained == 0 and opened is not None
         failed += not ok
         took = f"{appeared:.0f}s" if appeared is not None else "never"
         clear = f"{cleared:.0f}s" if cleared is not None else "never"
+        titles = sql("SELECT string_agg(title, '; ') FROM incidents WHERE opened_at > %(t)s", since)[0]
         print(
             f"{'ok  ' if ok else 'FAIL'} {category:19} appeared {took:>5}  cleared {clear:>5}"
-            f"  symptoms {seen}  traces hit {len(hits)} ({unexplained} healthy)  leaks {leaks} {example}",
+            f"  symptoms {seen}  traces hit {len(hits)} ({unexplained} healthy)  leaks {leaks} {example}"
+            f"  incident: {titles or 'none'}",
             flush=True,
         )
     return 1 if failed else 0
