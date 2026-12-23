@@ -6,7 +6,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from triage.auth import CurrentMember, Db
+from triage.auth import LIVE_RUNS_LISTED, CurrentMember, Db, require_listed
 from triage.cursors import read_cursor, write_cursor
 from triage.detector import LOOKBACK
 from triage.errors import ApiError, not_found
@@ -145,9 +145,7 @@ async def update_incident(incident_id: UUID, body: IncidentChanges, m: CurrentMe
 @router.post("/incidents/{incident_id}/investigations", status_code=201)
 async def start_investigation(incident_id: UUID, request: Request, m: CurrentMember, conn: Db):
     m.require("responder")
-    allowed = request.app.state.settings.live_run_emails
-    if allowed is not None and m.user.email not in allowed:
-        raise ApiError(403, "forbidden", "This demo only runs live investigations for listed accounts")
+    require_listed(request, m.user, LIVE_RUNS_LISTED)
     try:
         async with conn.transaction():
             run = await (

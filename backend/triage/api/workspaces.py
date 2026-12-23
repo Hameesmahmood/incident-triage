@@ -3,11 +3,21 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, StringConstraints
 
-from triage.auth import CurrentMember, CurrentUser, Db, audit, new_token, role_at_least, token_hash
+from triage.auth import (
+    LIVE_RUNS_LISTED,
+    CurrentMember,
+    CurrentUser,
+    Db,
+    audit,
+    new_token,
+    require_listed,
+    role_at_least,
+    token_hash,
+)
 from triage.errors import ApiError, not_found
 
 router = APIRouter(prefix="/api")
@@ -67,8 +77,10 @@ async def get_workspace(m: CurrentMember, conn: Db):
 
 
 @router.patch("/workspaces/{ws}")
-async def update_workspace(body: WorkspaceChanges, m: CurrentMember, conn: Db):
+async def update_workspace(body: WorkspaceChanges, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
+    if body.auto_investigate:
+        require_listed(request, m.user, LIVE_RUNS_LISTED)
     changes = body.model_dump(exclude_none=True)
     if changes:
         # Column names come from the model's fixed fields, never from the request.

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -92,3 +93,18 @@ async def test_roles_and_other_workspaces(shop, incident, signed_up):
         assert (await stranger.get(f"{ws}/investigations/{run}")).status_code == 404
     # Someone from outside the workspace can't be given its incidents.
     assert (await shop.patch(path, json={"assignee_id": stranger.user["id"]})).status_code == 400
+
+
+async def test_a_hosted_app_runs_the_model_only_for_listed_accounts(app, shop, incident):
+    original = app.state.settings
+    start = f"{shop.ws}/incidents/{incident['id']}/investigations"
+    try:
+        app.state.settings = replace(original, live_run_emails=frozenset(["someone@example.com"]))
+        assert (await shop.post(start)).status_code == 403
+        assert (await shop.patch(shop.ws, json={"auto_investigate": True})).status_code == 403
+        assert (await shop.patch(shop.ws, json={"auto_investigate": False})).status_code == 200
+        app.state.settings = replace(original, live_run_emails=frozenset([shop.user["email"]]))
+        assert (await shop.patch(shop.ws, json={"auto_investigate": True})).status_code == 200
+        assert (await shop.post(start)).status_code == 201
+    finally:
+        app.state.settings = original

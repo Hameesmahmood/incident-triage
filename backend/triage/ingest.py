@@ -228,7 +228,8 @@ def _resource(resource) -> tuple[str, dict]:
     attributes = _attributes(resource.attributes)
     # Repeated on every row, so keep only what tells one release or process from another.
     kept = {k: attributes[k] for k in ("service.version", "service.instance.id") if k in attributes}
-    return str(attributes.get("service.name") or "unknown")[:200], kept
+    # One line: it ends up in incident titles and in what the agent reads.
+    return " ".join(str(attributes.get("service.name", "")).split())[:200] or "unknown", kept
 
 
 def _attributes(pairs) -> dict:

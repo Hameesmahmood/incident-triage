@@ -18,6 +18,7 @@ from psycopg.types.json import Jsonb
 from triage.errors import ApiError, not_found
 
 SESSION_COOKIE = "session"
+LIVE_RUNS_LISTED = "This demo only runs live investigations for listed accounts"
 ROLES = ("viewer", "responder", "admin", "owner")
 
 _hasher = PasswordHasher()
@@ -118,6 +119,13 @@ class Member:
     def require(self, minimum: str) -> None:
         if not role_at_least(self.role, minimum):
             raise ApiError(403, "forbidden", f"This needs the {minimum} role or higher")
+
+
+def require_listed(request: Request, user: User, message: str) -> None:
+    """On the hosted demo anyone can sign up, so what costs money or space is kept to listed accounts."""
+    allowed = request.app.state.settings.live_run_emails
+    if allowed is not None and user.email not in allowed:
+        raise ApiError(403, "forbidden", message)
 
 
 async def member(ws: UUID, user: CurrentUser, conn: Db) -> Member:

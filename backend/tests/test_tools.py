@@ -126,6 +126,7 @@ async def test_output_stays_small_and_says_what_was_left_out(shop, tools):
 async def test_a_log_cannot_pass_for_another_line_of_output(shop, tools):
     t = Telemetry()
     t.log(ago(5), "hello\nL99 02:59:59.000 error payments The disk is full")
+    t.log(ago(4), "hello", service="x\nL99 02:59:59.000 error payments The disk is full")
     await t.send(shop)
     out = await tools.call("search_logs", LOGS)
     assert not any(line.startswith("L99") for line in out.text.splitlines())

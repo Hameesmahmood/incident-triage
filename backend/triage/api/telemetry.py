@@ -5,9 +5,9 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, StringConstraints
 
-from triage.auth import CurrentMember, Db, audit, new_token
+from triage.auth import CurrentMember, Db, audit, new_token, require_listed
 from triage.cursors import read_cursor, write_cursor
-from triage.errors import ApiError, not_found
+from triage.errors import not_found
 
 router = APIRouter(prefix="/api/workspaces/{ws}")
 
@@ -21,10 +21,7 @@ class NewIngestToken(BaseModel):
 @router.post("/ingest-tokens", status_code=201)
 async def create_ingest_token(body: NewIngestToken, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
-    # On the hosted demo anyone can sign up, so only listed accounts may send data to its small database.
-    allowed = request.app.state.settings.live_run_emails
-    if allowed is not None and m.user.email not in allowed:
-        raise ApiError(403, "forbidden", "This demo doesn't take telemetry from new accounts")
+    require_listed(request, m.user, "This demo doesn't take telemetry from new accounts")
     token, digest = new_token()
     row = await (
         await conn.execute(
