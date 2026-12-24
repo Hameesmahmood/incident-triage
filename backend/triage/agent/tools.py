@@ -67,7 +67,7 @@ class FindTraces(_Input):
 class GetTrace(_Input):
     """Show one trace as a tree: each span's service, timing, status, details and exceptions, then its logs.
     trace is a name from an earlier result: a trace (T2), or a log or span (L3, S7) to open the trace it
-    belongs to."""
+    belongs to. A log marked (no trace) can't be opened."""
 
     trace: str
 
@@ -96,8 +96,8 @@ class Evidence(_Input):
 
 class SubmitDiagnosis(_Input):
     """Finish the investigation. evidence lists the names (L3, S7, T2, C1) that prove the cause, most
-    convincing first, with what each one shows. Use the category "inconclusive" when the evidence doesn't
-    support any cause."""
+    convincing first, with what each one shows. Leave out what you ruled out; that belongs in the summary. Use
+    the category "inconclusive" when the evidence doesn't support any cause."""
 
     category: Literal[(*CATEGORIES, "inconclusive")]
     summary: str
@@ -245,7 +245,8 @@ class Toolbox:
 
         def line(r: dict) -> str:
             name = self._name(shown, "log", r["id"], r["trace_id"], at=r["at"].isoformat())
-            return f"{name} {_clock(r['at'])} {r['severity']} {r['service']} {_describe_log(r)}"
+            alone = "" if r["trace_id"] else " (no trace)"
+            return f"{name} {_clock(r['at'])} {r['severity']} {r['service']} {_describe_log(r)}{alone}"
 
         return _fit([*head, "", "Newest first:"], rows, line, "logs")
 

@@ -1,0 +1,87 @@
+{
+ "set": "dev",
+ "model": "claude-sonnet-5-6",
+ "started": "2026-12-24T13:06:42+00:00",
+ "commit": "54b58f4",
+ "note": "first try of the suite",
+ "recordings": {
+  "config_change-112": {
+   "seed": 112,
+   "extras": [
+    "release"
+   ]
+  },
+  "deadlock-116": {
+   "seed": 116,
+   "extras": [
+    "release"
+   ]
+  }
+ },
+ "baseline": [
+  {
+   "recording": "config_change-112",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "deadlock-116",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  }
+ ],
+ "runs": [
+  {
+   "recording": "config_change-112",
+   "investigation": "7772c72f-264a-4804-8ed9-12ce8c6741ab",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "saw_message": false,
+   "seconds": 15.1,
+   "tool_calls": 8,
+   "tool_errors": 1,
+   "input_tokens": 31010,
+   "output_tokens": 1874,
+   "cost_usd": 0.041103
+  },
+  {
+   "recording": "deadlock-116",
+   "investigation": "5963f731-e57c-4abd-80f5-cb97d335e30f",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 1,
+    "unrelated": 1
+   },
+   "saw_message": false,
+   "seconds": 34.5,
+   "tool_calls": 19,
+   "tool_errors": 1,
+   "input_tokens": 105382,
+   "output_tokens": 4449,
+   "cost_usd": 0.108487
+  }
+ ]
+}

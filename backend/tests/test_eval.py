@@ -116,6 +116,20 @@ async def test_a_confirmation_stuck_behind_the_failing_job_is_part_of_the_failur
             assert await judge(conn, ws, truth, item) == expected
 
 
+async def test_work_cut_off_by_a_crash_is_part_of_the_failure(app, shop):
+    t = Telemetry()
+    # The span around the restock never arrived: the process died before it ended.
+    cut, _ = t.span(ago(20), service="shop-worker", kind="client", parent="aa" * 8)
+    whole, restock = t.span(ago(20), service="shop-worker", kind="internal")
+    t.span(ago(20), service="shop-worker", kind="client", trace=whole, parent=restock)
+    await t.send(shop)
+    ws, truth = UUID(shop.ws.split("/")[-1]), head("worker_crash", [])["truth"]
+    async with app.state.pool.connection() as conn:
+        for trace, expected in ((cut, "tied"), (whole, "unrelated")):
+            item = {"kind": "trace", "id": trace, "trace_id": trace, "at": ago(20).isoformat()}
+            assert await judge(conn, ws, truth, item) == expected
+
+
 async def test_runs_wait_or_are_refused_rather_than_go_over_the_budget():
     budget = Budget(Decimal("1.00"))  # room for two runs at the most a run may cost
     assert await budget.take() and await budget.take()

@@ -50,7 +50,8 @@ database.
   apart.
 - **Evidence:** a citation is *tied* to the failure (a touched trace, the change that caused it, or a symptom no
   single request shows, such as the worker restarting), *contrast* (from before the failure, showing what is
-  normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py).
+  normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py). One rule was
+  added after the first dev runs: work that a worker crash cut off mid-way is tied to the crash.
 - **Interval:** 95% Wilson, over recordings. Repeat runs of a recording aren't new incidents, so they don't
   narrow it.
 

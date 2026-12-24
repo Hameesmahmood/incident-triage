@@ -30,7 +30,8 @@ _RAISED = (
 _CALL = "kind = 'client' AND NOT attributes ? 'db.system.name' AND "
 _STATUS = "(attributes ->> 'http.response.status_code') "
 
-# An error that first appeared in a service within two minutes of a change to that service.
+# An error that first appeared in a service within two minutes of a change to that service. A change can be
+# announced a moment after it takes effect.
 _AFTER_CHANGE = """
 SELECT 'change' AS kind, c.id, NULL AS trace_id, c.at FROM changes c
 WHERE c.workspace_id = %(ws)s AND c.at >= %(from)s AND c.at <= %(as_of)s AND c.kind = '{kind}'
@@ -39,7 +40,8 @@ WHERE c.workspace_id = %(ws)s AND c.at >= %(from)s AND c.at <= %(as_of)s AND c.k
       AND l.at >= %(from)s AND l.at <= %(as_of)s AND l.severity IN ('error', 'fatal')
       AND l.attributes ? 'exception.type'
     GROUP BY l.attributes ->> 'exception.type'
-    HAVING count(*) >= 3 AND min(l.at) >= c.at AND min(l.at) < c.at + interval '2 minutes')
+    HAVING count(*) >= 3 AND min(l.at) >= c.at - interval '5 seconds'
+       AND min(l.at) < c.at + interval '2 minutes')
 """
 
 RULES: list[tuple[str, int, str]] = [

@@ -55,20 +55,27 @@ async def judge(conn: AsyncConnection, ws: UUID, truth: dict, item: dict) -> str
 
 async def _held_up(conn: AsyncConnection, ws: UUID, category: str, trace: str) -> bool:
     """A trace the shop didn't note, but that waited because of the failure: a confirmation stuck behind the
-    failing job or a dead worker, or the transaction that won a deadlock."""
+    failing job or a dead worker, work the crash cut off (the span around it never arrived), or the
+    transaction that won a deadlock."""
     spans = await (
         await conn.execute(
-            "SELECT span_id, parent_id, name, kind, started_at, duration_ms, attributes FROM spans"
+            "SELECT span_id, parent_id, service, kind, started_at, duration_ms, attributes FROM spans"
             " WHERE workspace_id = %s AND trace_id = %s",
             [ws, trace],
         )
     ).fetchall()
     if category in ("poison_message", "worker_crash"):
         starts = {s["span_id"]: s["started_at"] for s in spans}
-        return any(
+        if any(
             s["kind"] == "consumer" and s["started_at"] - starts[s["parent_id"]] > timedelta(seconds=10)
             for s in spans
             if s["parent_id"] in starts
+        ):
+            return True
+    if category == "worker_crash":
+        ids = {s["span_id"] for s in spans}
+        return any(
+            s["service"] == "shop-worker" and s["parent_id"] and s["parent_id"] not in ids for s in spans
         )
     if category == "deadlock":
         return any(

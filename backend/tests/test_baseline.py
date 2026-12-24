@@ -136,6 +136,13 @@ async def test_a_release_is_not_blamed_for_errors_that_were_there_before_it(gues
     assert (await guess(t))["category"] == "inconclusive"
 
 
+async def test_a_change_announced_a_moment_after_its_first_error_is_still_blamed(guess):
+    t = Telemetry()
+    raising(t, 5, "ValueError", "Unknown currency", since=60)
+    t.log(ago(59.5), "Changed setting currency", event="config_change")
+    assert (await guess(t))["category"] == "config_change"
+
+
 async def test_a_release_of_another_service_is_not_blamed(guess):
     t = Telemetry()
     t.log(ago(70), "Deployed web 3.1", event="deploy", service="web")

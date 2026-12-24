@@ -1,0 +1,231 @@
+{
+ "set": "dev",
+ "model": "claude-sonnet-5-6",
+ "started": "2026-12-24T13:14:34+00:00",
+ "commit": "2c1f022",
+ "note": "pass 1, prompt as first written",
+ "recordings": {
+  "credential_expired-118": {
+   "seed": 118,
+   "extras": [
+    "release"
+   ]
+  },
+  "db_pool_exhausted-104": {
+   "seed": 104,
+   "extras": [
+    "release"
+   ]
+  },
+  "dependency_errors-107": {
+   "seed": 107,
+   "extras": []
+  },
+  "dependency_errors-108": {
+   "seed": 108,
+   "extras": [
+    "release"
+   ]
+  },
+  "worker_crash-119": {
+   "seed": 119,
+   "extras": []
+  },
+  "worker_crash-120": {
+   "seed": 120,
+   "extras": [
+    "release"
+   ]
+  }
+ },
+ "baseline": [
+  {
+   "recording": "credential_expired-118",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "db_pool_exhausted-104",
+   "category": "db_pool_exhausted",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_errors-107",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_errors-108",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "worker_crash-119",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "worker_crash-120",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  }
+ ],
+ "runs": [
+  {
+   "recording": "credential_expired-118",
+   "investigation": "a07f2c71-f4b4-4f52-96dd-08d9fd7c4c80",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 1,
+    "unrelated": 1
+   },
+   "saw_message": false,
+   "seconds": 23.1,
+   "tool_calls": 14,
+   "tool_errors": 0,
+   "input_tokens": 47075,
+   "output_tokens": 3161,
+   "cost_usd": 0.066121
+  },
+  {
+   "recording": "dependency_errors-107",
+   "investigation": "eadf81b8-bd55-4e01-a0c2-355cfccc9a98",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 5,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "saw_message": false,
+   "seconds": 23.3,
+   "tool_calls": 13,
+   "tool_errors": 0,
+   "input_tokens": 51148,
+   "output_tokens": 3089,
+   "cost_usd": 0.068031
+  },
+  {
+   "recording": "db_pool_exhausted-104",
+   "investigation": "f70f8676-30c8-4f76-9e31-268641ff0080",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "bad_deploy",
+   "correct": false,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 2
+   },
+   "saw_message": false,
+   "seconds": 26.9,
+   "tool_calls": 14,
+   "tool_errors": 1,
+   "input_tokens": 55277,
+   "output_tokens": 3749,
+   "cost_usd": 0.075334
+  },
+  {
+   "recording": "dependency_errors-108",
+   "investigation": "a8bd30bf-39ca-43b9-88d4-9048ee91e6ad",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 1,
+    "unrelated": 1
+   },
+   "saw_message": false,
+   "seconds": 18.4,
+   "tool_calls": 11,
+   "tool_errors": 0,
+   "input_tokens": 38421,
+   "output_tokens": 2322,
+   "cost_usd": 0.047601
+  },
+  {
+   "recording": "worker_crash-119",
+   "investigation": "c5f824bc-81c6-428b-bd6e-bc74896d3947",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 5,
+    "contrast": 0,
+    "unrelated": 2
+   },
+   "saw_message": false,
+   "seconds": 39.8,
+   "tool_calls": 15,
+   "tool_errors": 0,
+   "input_tokens": 77877,
+   "output_tokens": 5319,
+   "cost_usd": 0.096826
+  },
+  {
+   "recording": "worker_crash-120",
+   "investigation": "936026e8-33d7-4218-abd7-214ffa76c144",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 7,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "saw_message": false,
+   "seconds": 45.1,
+   "tool_calls": 20,
+   "tool_errors": 0,
+   "input_tokens": 121343,
+   "output_tokens": 5713,
+   "cost_usd": 0.121326
+  }
+ ]
+}

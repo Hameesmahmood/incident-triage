@@ -181,3 +181,14 @@ async def test_a_diagnosis_must_cite_evidence_that_was_shown(shop, tools):
     assert not out.is_error
     [cited] = tools.diagnosis["evidence"]
     assert (cited["kind"], cited["trace_id"], cited["shows"]) == ("trace", trace, "a failure")
+
+
+async def test_logs_that_belong_to_no_trace_say_so(shop, tools):
+    t = Telemetry()
+    trace, _ = t.span(ago(20))
+    t.log(ago(20), "Payment failed", trace=trace)
+    t.log(ago(10), "Exception in ASGI application")
+    await t.send(shop)
+    lines = (await tools.call("search_logs", LOGS)).text.splitlines()
+    marked = {line.split()[0]: "(no trace)" in line for line in lines if line.startswith("L")}
+    assert marked == {"L1": True, "L2": False}

@@ -41,6 +41,9 @@ not the cause.
 incident to tell what is new from what is always there: real systems have a steady background of warnings, \
 retries and unrelated releases.
 - Something that happened shortly before the trouble is only a suspect. Look for evidence of how it causes it.
+- Choose the category by the failure the evidence shows, not by what came just before it. bad_deploy and \
+config_change need evidence that the new code or the new value is what fails. If only the timing points to a \
+change, choose the category of the failure you can see, and mention the change in the summary.
 - Before you submit, check the evidence against the closest other explanation and rule it out.
 - You can call several tools at once when the calls don't depend on each other. You have {MAX_TOOL_CALLS} \
 tool calls in total; most incidents need fewer than ten.
