@@ -59,6 +59,25 @@ database.
 - **Interval:** 95% Wilson, over recordings. Repeat runs of a recording aren't new incidents, so they don't
   narrow it.
 
+## Dev set results, 24 Dec
+
+These guided the tuning, so they are not the accuracy figure. That comes from the test set.
+
+| Run | Right | Evidence tied | Mean cost | Median time |
+| --- | --- | --- | --- | --- |
+| Agent, Sonnet 5.6, prompt as first written | 19 of 20 | 74 of 85 | $0.065 | - |
+| Agent, Sonnet 5.6, after one round of changes | 20 of 20 | 71 of 81 | $0.062 | 21 s |
+| Agent, Haiku 5.5, same prompt | 17 of 20 | 55 of 64 | $0.003 | 20 s |
+| Rules, as first written | 19 of 20 | - | free | - |
+| Rules, after one fix | 20 of 20 | 52 of 52 | free | - |
+
+- **The agent's miss:** it described an exhausted connection pool correctly, then blamed a harmless release that
+  had just gone out. The prompt now says a release needs evidence that its code is what fails.
+- **Two of Haiku's three misses** had the right cause but put the evidence inside the summary text, so it was
+  refused. The error message now says so. In 4 more runs of those two incidents it was right each time.
+- **The rules match the agent here.** They were written by someone who knows how this shop fails. What the agent
+  adds on these ten failures is the explanation and the next step, not a better category.
+
 ## What this can't show
 
 The failures come from one small shop, made by the person who also wrote the rules and the prompt. Good results

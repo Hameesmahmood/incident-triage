@@ -1,0 +1,259 @@
+{
+ "set": "dev",
+ "model": "claude-haiku-5-5",
+ "started": "2026-12-24T14:00:20+00:00",
+ "commit": "bd6d030",
+ "note": "Haiku 5.5 again after the clearer error message",
+ "recordings": {
+  "bad_deploy-109": {
+   "seed": 109,
+   "extras": []
+  },
+  "bad_deploy-110": {
+   "seed": 110,
+   "extras": [
+    "release"
+   ]
+  }
+ },
+ "baseline": [
+  {
+   "recording": "bad_deploy-109",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "bad_deploy-110",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  }
+ ],
+ "runs": [
+  {
+   "recording": "bad_deploy-110",
+   "investigation": "82a48487-a152-47b3-8845-bac75b8be4f1",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "shop-api 1.5.0, deployed at 13:15:07.9, fails every POST /orders with KeyError (keys 4 and 6) raised in shop/pricing.py line 14 inside a generator expression. The first error came at 13:15:08, one second after the deploy, and there were no KeyError warnings in the 30 minutes before. About 54% of /orders requests failed in the two minutes after the deploy, which surfaced in storefront as checkout 500s. The database calls in the same request succeed, so the fault is the new pricing code's lookup, not a dependency.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:15:07.922593+00:00",
+     "id": "62fc13f47803d7a3b9123cec3817c266",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "shop-api 1.5.0 deployed at 13:15:07.922, one second before the first exception.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:42.485211+00:00",
+     "id": "3c615647d41981911c1b83082a8bffd8",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Failing POST /orders span on shop-api with service.version=1.5.0, KeyError: 4 at pricing.py:14, returning HTTP 500; storefront checkout fails because of it.",
+     "trace_id": "3c615647d41981911c1b83082a8bffd8"
+    },
+    {
+     "at": "2026-12-24T13:15:42.497766+00:00",
+     "id": "d4b65e5dbbed29aa4bd1c9789d338db2",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Repeated 'Exception in ASGI application' KeyError at /app/shop/pricing.py:14 in <genexpr>, 68 occurrences from 13:15:08 onward.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:41.396630+00:00",
+     "id": "7b1be8230df9550e60fed8e06bafeec1",
+     "ref": "L5",
+     "kind": "log",
+     "shows": "Keys 4 and 6 both fail, so the lookup breaks for several SKUs or values rather than one bad record.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 11.3,
+   "tool_calls": 6,
+   "tool_errors": 0,
+   "input_tokens": 21292,
+   "output_tokens": 1857,
+   "cost_usd": 0.001571
+  },
+  {
+   "recording": "bad_deploy-109",
+   "investigation": "46c46a86-f350-45dd-8775-751cbb1a6c61",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "shop-api 1.5.0, deployed at 13:17:26.396, fails every POST /orders with KeyError (keys 4 and 6) raised in the pricing.py:14 generator expression. The failure began within about 150 ms of the deploy, and there are no KeyError logs in the 30 minutes before it, so the new release's pricing lookup is the likely fault. Storefront checkouts fail with 500s as a result: 47 of 370 requests in the last minute.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:17:26.396263+00:00",
+     "id": "d8fe05498cc444db23bee8d716452069",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "shop-api 1.5.0 deployed at 13:17:26.396, just before the first exception at 13:17:26.540.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:17:57.267855+00:00",
+     "id": "25c51ffd8e7ba638aaf1941d67a15996",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Failing trace: shop-api POST /orders (service.version=1.5.0) fails with KeyError: 4 at pricing.py:14 in <genexpr>, returning 500 to storefront, which fails the checkout.",
+     "trace_id": "25c51ffd8e7ba638aaf1941d67a15996"
+    },
+    {
+     "at": "2026-12-24T13:17:57.277538+00:00",
+     "id": "d25d04fa81e3a1d3b918f669ac64d02a",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Newest KeyError from shop-api at pricing.py:14 in <genexpr>; the same error recurs at a steady rate for SKU keys 4 and 6 through the window.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:17:52.128371+00:00",
+     "id": "5586b4154c48f4c2a6c36ad85cba4eaf",
+     "ref": "L6",
+     "kind": "log",
+     "shows": "KeyError: 6 from the same line, so the failure is not limited to one key.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 14.9,
+   "tool_calls": 5,
+   "tool_errors": 1,
+   "input_tokens": 30585,
+   "output_tokens": 2567,
+   "cost_usd": 0.00215
+  },
+  {
+   "recording": "bad_deploy-109",
+   "investigation": "d53ea3f3-04a9-4516-b59d-48a3b5c3ca8f",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "shop-api 1.5.0 was deployed at 13:17:26.396 and within 150 ms every POST /orders began failing with KeyError (4 and 6) raised at /app/shop/pricing.py:14 in a generator expression, returning HTTP 500. The code looks up a SKU/key that is missing from a mapping, and no KeyError appeared in shop-api logs in the 30 minutes before the deploy. Storefront checkouts fail as a result, which is why the 47 of 370 requests failed; the failures are the new release's bug, not the database, which answered the queries in the failing trace.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:17:26.396263+00:00",
+     "id": "d8fe05498cc444db23bee8d716452069",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "shop-api 1.5.0 deployed at 13:17:26.396, immediately before the first exception.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:17:57.277538+00:00",
+     "id": "d25d04fa81e3a1d3b918f669ac64d02a",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Latest KeyError: 4 at /app/shop/pricing.py:14 in <genexpr>, one of 50 identical exceptions from 13:17:26 to 13:17:57.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:17:57.267855+00:00",
+     "id": "25c51ffd8e7ba638aaf1941d67a15996",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Failing POST /orders span tagged service.version=1.5.0, error.type=500, KeyError: 4 at pricing.py:14; the DB spans after it ran fine, so the fault is in the code rather than the database.",
+     "trace_id": "25c51ffd8e7ba638aaf1941d67a15996"
+    },
+    {
+     "at": "2026-12-24T13:17:57.278985+00:00",
+     "id": "e0b8f6183aeb1c2df8eeb6257cd61182",
+     "ref": "L21",
+     "kind": "log",
+     "shows": "Storefront 'Checkout failed' caused by the shop-api 500 responses.",
+     "trace_id": "25c51ffd8e7ba638aaf1941d67a15996"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 9.5,
+   "tool_calls": 5,
+   "tool_errors": 0,
+   "input_tokens": 20528,
+   "output_tokens": 1562,
+   "cost_usd": 0.001316
+  },
+  {
+   "recording": "bad_deploy-110",
+   "investigation": "922bfcb2-bcc1-4738-ad9f-8ecd4b8481d6",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "shop-api 1.5.0 was deployed at 13:15:07.9 and from 13:15:08 its POST /orders handler raises KeyError (keys 4 and 6) at shop/pricing.py:14 in a generator expression, returning HTTP 500. About 54% of POST /orders requests failed in the five minutes after the deploy, against 0% in the five minutes before. storefront checkouts fail as a result, since they receive the 500s. The failures are confined to the new version's pricing lookup, so the release is the likely cause.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:15:07.922593+00:00",
+     "id": "62fc13f47803d7a3b9123cec3817c266",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "shop-api 1.5.0 deployed at 13:15:07.922, one second before the first KeyError.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:42.485211+00:00",
+     "id": "3c615647d41981911c1b83082a8bffd8",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Failing POST /orders trace on shop-api with service.version=1.5.0, KeyError: 4 at pricing.py:14 returning 500, which storefront surfaces as a failed checkout.",
+     "trace_id": "3c615647d41981911c1b83082a8bffd8"
+    },
+    {
+     "at": "2026-12-24T13:15:42.497766+00:00",
+     "id": "d4b65e5dbbed29aa4bd1c9789d338db2",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Repeated 'Exception in ASGI application | KeyError' at /app/shop/pricing.py:14 from 13:15:08 onward, 68 times, with keys 4 and 6.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 16.3,
+   "tool_calls": 6,
+   "tool_errors": 1,
+   "input_tokens": 39328,
+   "output_tokens": 2592,
+   "cost_usd": 0.002281
+  }
+ ]
+}
