@@ -92,6 +92,7 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 
 - **The eval runs on recordings,** so every model and the baseline see exactly the same incident,
   and reruns cost only the model calls.
+- **The 7-day cleanup leaves recordings alone.** It goes by the age of the telemetry, and theirs is kept.
 - **Recording takes real time,** about 2.5 minutes each, so several copies of the shop run side by side,
   each reporting to its own workspace. 60 recordings: 20 for the dev set, 40 for the test set.
 - **The hosted demo is loaded with a selection of recordings** and the investigations already run on them. The live

@@ -26,7 +26,7 @@ from triage import baseline
 from triage.agent.loop import MAX_COST, PRICES, investigate
 from triage.db import make_pool, migrate
 
-from recording import RECORDINGS, ROOT, add_incident, git_commit, header, load
+from recording import RECORDINGS, ROOT, add_incident, git_commit, load, read
 from scoring import MESSAGE, interval, judge
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://triage:triage@127.0.0.1:5435/triage")
@@ -55,12 +55,19 @@ def expected_cost(model: str) -> float:
 
 
 async def ready(pool: AsyncConnectionPool, path: Path) -> tuple[UUID, dict]:
-    """The workspace that holds a recording, loading it if it isn't there yet."""
-    head = header(path)
+    """The workspace that holds a recording, loading it if it's missing or has lost telemetry."""
+    head, tables = read(path)
     # Not named after the failure: the name could show up in front of the agent one day.
     name = f"Recording {head['set']} {head['truth']['seed']} {head['recorded']['at']}"
     async with pool.connection() as conn:
-        row = await (await conn.execute("SELECT id FROM workspaces WHERE name = %s", [name])).fetchone()
+        row = await (
+            await conn.execute(
+                "SELECT id FROM workspaces w WHERE name = %s"
+                " AND (SELECT count(*) FROM spans WHERE workspace_id = w.id) = %s"
+                " AND (SELECT count(*) FROM logs WHERE workspace_id = w.id) = %s LIMIT 1",
+                [name, len(tables["spans"]), len(tables["logs"])],
+            )
+        ).fetchone()
         return (row["id"], head) if row else await load(conn, path, name)
 
 
@@ -234,6 +241,7 @@ async def main() -> None:
         "baseline": [],
         "runs": [],
     }
+    missing = 0
     async with make_pool(DATABASE_URL, max_size=10) as pool:
         loaded = [await ready(pool, p) for p in paths]
         heads = {head["name"]: head for _, head in loaded}
@@ -245,11 +253,16 @@ async def main() -> None:
             client = anthropic.AsyncAnthropic(api_key=api_key())
             budget, slots = Budget(args.budget), asyncio.Semaphore(AT_ONCE)
 
-            async def one(ws: UUID, head: dict) -> None:
+            async def one(ws: UUID, head: dict) -> bool:
+                """Whether it gave a result to score. A run that the API or the app broke gets one more try;
+                a wrong or inconclusive one never does."""
+                return await attempt(ws, head) or await attempt(ws, head)
+
+            async def attempt(ws: UUID, head: dict) -> bool:
                 async with slots:
                     if not await budget.take():
                         print(f"no budget left for {head['name']}", flush=True)
-                        return
+                        return False
                     r = {"cost_usd": float(MAX_COST)}
                     try:
                         r = await run_agent(pool, client, args.model, ws, head)
@@ -263,10 +276,16 @@ async def main() -> None:
                     f" {r['tool_calls']} calls {r['seconds']:.0f} s ${r['cost_usd']:.3f} {r['reason'] or ''}",
                     flush=True,
                 )
+                return r["status"] != "failed"
 
-            await asyncio.gather(*(one(ws, head) for _ in range(args.repeat) for ws, head in loaded))
+            scored = await asyncio.gather(*(one(ws, head) for _ in range(args.repeat) for ws, head in loaded))
             print(f"saved {out.relative_to(ROOT)}")
+            missing = scored.count(False)
     print(summarise(result, heads))
+    if missing:
+        raise SystemExit(
+            f"INCOMPLETE: {missing} runs gave no result, so some failures have fewer than others"
+        )
 
 
 if __name__ == "__main__":

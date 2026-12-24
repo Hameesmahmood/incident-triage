@@ -1,4 +1,4 @@
-"""How a run is scored. Written before the first run was scored.
+"""How a run is scored. Final before anything ran on the test set.
 
 The category is right or wrong. Each cited piece of evidence is one of:
 - tied: it belongs to the failure. Its trace is one the shop noted as touched, or it is the change that caused

@@ -1,8 +1,8 @@
 # Measuring the agent
 
 The agent and a rule-based baseline ([baseline.py](../backend/triage/baseline.py)) get the same recorded
-incidents, and each gives one root cause. The plan of what is recorded and the scoring rules were written
-before the first run was scored.
+incidents, and each gives one root cause. The plan of what is recorded was written before the
+first recording, and the scoring rules were final before anything ran on the test set.
 
 ## Recordings
 
@@ -31,7 +31,8 @@ backend/.venv/bin/python eval/record.py dev test --shops 5
 ```
 
 Don't run anything heavy meanwhile: a starved shop has real failures of its own. `eval/check.py dev test` looks
-for that afterwards, and for anything in a recording that gives the answer away.
+for that afterwards, and for anything in a recording that gives the answer away. Its limits were chosen after
+seeing some dev recordings and before looking at the test set.
 
 ## Running the suite
 
@@ -43,6 +44,8 @@ backend/.venv/bin/python eval/run_suite.py dev --budget 1.50
 
 The final measurement is three separate passes over the test set, for at most $8 in all. The third is run only
 if the dry run says it fits in what is left, so no failure type ends up with fewer runs than another.
+The agent, the rules, the scoring and the recordings are frozen at the tag `eval-frozen`. A run that the API or
+the app broke is tried once more; a wrong or inconclusive one never is.
 
 A run starts only if it can't take the total past `--budget`, even at the most a run may cost. Each results
 file has the commit, the model, the time, and every run with its investigation id; the steps stay in the
@@ -54,8 +57,10 @@ database.
   apart.
 - **Evidence:** a citation is *tied* to the failure (a touched trace, the change that caused it, or a symptom no
   single request shows, such as the worker restarting), *contrast* (from before the failure touched anything,
-  showing what is normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py). One rule was
-  added after the first dev runs: work that a worker crash cut off mid-way is tied to the crash.
+  showing what is normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py). Three
+  rules were settled after the first dev runs and before any test run: work that a worker crash cut off mid-way
+  is tied; what came before the first touched request, and not only before the failure was switched on, is
+  contrast; and a change is never contrast. The dev results below all use the final rules.
 - **Interval:** 95% Wilson, over recordings. Repeat runs of a recording aren't new incidents, so they don't
   narrow it.
 

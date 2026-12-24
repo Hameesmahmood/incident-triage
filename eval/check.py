@@ -32,7 +32,8 @@ LEAKS = re.compile(
 )
 
 
-def problems(head: dict, tables: dict[str, list[str]]) -> list[str]:
+def problems(head: dict, tables: dict[str, list[str]]) -> tuple[list[str], str]:
+    """What is wrong with it, and what was measured."""
     began = datetime.fromisoformat(head["truth"]["started_at"])
     found = []
     errors = [json.loads(r) for r in tables["logs"]]
@@ -55,7 +56,7 @@ def problems(head: dict, tables: dict[str, list[str]]) -> list[str]:
     leaks = Counter(m.group(0) for rows in tables.values() for r in rows for m in LEAKS.finditer(r))
     if leaks:
         found.append(f"gives the answer away: {dict(leaks)}")
-    return found
+    return found, f"{len(errors)} errors and {p95:.0f} ms before"
 
 
 async def main() -> int:
@@ -63,7 +64,7 @@ async def main() -> int:
     async with make_pool(DATABASE_URL) as pool:
         for path in sorted(p for s in sys.argv[1:] or ("dev", "test") for p in (RECORDINGS / s).glob("*.xz")):
             head, tables = read(path)
-            found = problems(head, tables)
+            found, measured = problems(head, tables)
             # A loaded copy must trip the detector at the same moment for the same reason. Undone afterwards.
             async with pool.connection() as conn, conn.transaction(force_rollback=True):
                 ws, _ = await load(conn, path, "Check")
@@ -72,7 +73,10 @@ async def main() -> int:
             if head["incident"]["title"] not in titles:
                 found.append(f"a copy opens {titles} instead of {head['incident']['title']!r}")
             bad += bool(found)
-            print(f"{'BAD' if found else 'ok '} {head['set']} {head['name']} {'; '.join(found)}", flush=True)
+            print(
+                f"{'BAD' if found else 'ok '} {head['set']} {head['name']}: {measured} {'; '.join(found)}",
+                flush=True,
+            )
     return 1 if bad else 0
 
 
