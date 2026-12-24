@@ -170,7 +170,11 @@ def main() -> int:
         time.sleep(2)
         premature = present(category, before)
         since = now()
-        fault = control("POST", "/faults", {"category": category, "decoy": category.startswith("dependency")})
+        fault = control(
+            "POST",
+            "/faults",
+            {"category": category, "extras": ["release"] if category.startswith("dependency") else []},
+        )
         appeared = wait_until(lambda c=category, s=since: present(c, s), APPEARS_WITHIN)
         opened = wait_until(lambda s=since: sql(INCIDENTS, s)[0] != "0", DETECTED_WITHIN)
         time.sleep(1)  # let the last hits reach the table

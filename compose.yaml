@@ -8,8 +8,9 @@ x-shop: &shop
 
 x-shop-env: &shop-env
   DATABASE_URL: postgresql://shop:shop@shop-db:5432/shop
-  OTEL_EXPORTER_OTLP_ENDPOINT: http://api:8000
-  OTEL_EXPORTER_OTLP_HEADERS: authorization=Bearer%20local-shop-token
+  # The defaults are for the one shop of the local stack. Recording runs more copies side by side.
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${TRIAGE_URL:-http://api:8000}
+  OTEL_EXPORTER_OTLP_HEADERS: authorization=Bearer%20${SHOP_TOKEN:-local-shop-token}
   OTEL_EXPORTER_OTLP_COMPRESSION: gzip
   # Send twice a second: a process that is killed loses only what it hasn't sent.
   OTEL_BSP_SCHEDULE_DELAY: "500"
@@ -88,7 +89,7 @@ services:
       DATABASE_URL: postgresql://shop:shop@shop-db:5432/shop
       CONTROL_TOKEN: local-control-token
     ports:
-      - "127.0.0.1:8100:8100"
+      - "127.0.0.1:${CONTROL_PORT:-8100}:8100"
     depends_on:
       shop-db:
         condition: service_healthy

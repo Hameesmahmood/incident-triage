@@ -7,6 +7,7 @@ own, never inside a call that can raise.
 
 import asyncio
 import os
+import random
 from collections.abc import Callable
 from typing import Literal
 
@@ -26,7 +27,14 @@ Category = Literal[
     "credential_expired",
     "worker_crash",
 ]
+# Harmless things that can happen at the same moment, to mislead whoever investigates.
+Extra = Literal["release", "setting", "message"]
 POLL_SECONDS = 0.5
+
+
+def bad_region(seed: int) -> str:
+    """A tax region the shop has no rate for."""
+    return ("DX", "GB", "CH", "AT", "US")[seed % 5]
 
 
 class Lab:
@@ -35,6 +43,8 @@ class Lab:
 
     def __init__(self, on_change: Callable[[str | None, dict | None], None] = lambda before, now: None):
         self.active: str | None = None
+        # How bad this one is, from 0 to 1. Set by the seed, so no two recordings are quite the same.
+        self.level = 0.0
         self._on_change = on_change
         self._row: dict | None = None
         self._hits: set[str] = set()
@@ -62,6 +72,7 @@ class Lab:
         if (row and row["id"]) != (self._row and self._row["id"]):
             before, self._row, self._hits = self.active, row, set()
             self.active = row["category"] if row else None
+            self.level = random.Random(row["seed"]).random() if row else 0.0
             self._on_change(before, row)
 
     def hit(self) -> None:

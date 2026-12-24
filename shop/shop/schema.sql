@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS lab.faults (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     category   text NOT NULL,
     seed       integer NOT NULL,
-    decoy      boolean NOT NULL,
+    extras     text[] NOT NULL DEFAULT '{}',
     started_at timestamptz NOT NULL DEFAULT now(),
     ended_at   timestamptz
 );

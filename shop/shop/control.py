@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from shop.lab import Category
+from shop.lab import Category, Extra, bad_region
 
 
 async def connect() -> psycopg.AsyncConnection:
@@ -38,7 +38,7 @@ api = Depends(authorised)
 class NewFault(BaseModel):
     category: Category
     seed: Annotated[int, Field(ge=0, lt=2**31)] = 0
-    decoy: bool = False
+    extras: list[Extra] = []
 
 
 @app.get("/healthz")
@@ -59,14 +59,15 @@ async def start(body: NewFault):
         try:
             row = await (
                 await conn.execute(
-                    "INSERT INTO lab.faults (category, seed, decoy) VALUES (%s, %s, %s) RETURNING *",
-                    (body.category, body.seed, body.decoy),
+                    "INSERT INTO lab.faults (category, seed, extras) VALUES (%s, %s, %s) RETURNING *",
+                    (body.category, body.seed, body.extras),
                 )
             ).fetchone()
         except psycopg.errors.UniqueViolation as e:
             raise HTTPException(409, "A failure is already running; stop it first") from e
         if body.category == "config_change":
-            await conn.execute("UPDATE settings SET value = 'DX' WHERE key = 'tax_region'")
+            region = bad_region(body.seed)
+            await conn.execute("UPDATE settings SET value = %s WHERE key = 'tax_region'", (region,))
         if body.category == "poison_message":
             # An order imported without an email address.
             await conn.execute(

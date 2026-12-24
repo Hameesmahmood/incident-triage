@@ -18,7 +18,7 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field
 
 from shop import pricing, telemetry
-from shop.lab import Lab
+from shop.lab import Lab, bad_region
 from shop.telemetry import query
 
 log = logging.getLogger("shop.api")
@@ -37,6 +37,7 @@ def make_pool(port: int = 5432) -> AsyncConnectionPool:
 
 class State:
     release = RELEASE
+    region = "DE"
     # Two pools: the second points at a port nothing listens on.
     pool: AsyncConnectionPool
     healthy: AsyncConnectionPool
@@ -47,6 +48,16 @@ state = State()
 background: set[asyncio.Task] = set()
 
 
+def announce_setting(setting: str, old: str, new: str) -> None:
+    log.info(
+        "Changed setting %s from %s to %s",
+        setting,
+        old,
+        new,
+        extra={"event.name": "config_change", "setting": setting, "old": old, "new": new},
+    )
+
+
 def on_change(before: str | None, now: dict | None) -> None:
     active = now["category"] if now else None
     if "bad_deploy" in (before, active):
@@ -55,13 +66,14 @@ def on_change(before: str | None, now: dict | None) -> None:
             "Deployed shop-api %s", state.release, extra={"event.name": "deploy", "version": state.release}
         )
     if "config_change" in (before, active):
-        old, new = ("DE", "DX") if active == "config_change" else ("DX", "DE")
-        log.info(
-            "Changed setting tax_region from %s to %s",
-            old,
-            new,
-            extra={"event.name": "config_change", "setting": "tax_region", "old": old, "new": new},
-        )
+        if active == "config_change":
+            state.region = bad_region(now["seed"])
+            announce_setting("tax_region", "DE", state.region)
+        else:
+            announce_setting("tax_region", state.region, "DE")
+    if now and "setting" in now["extras"]:
+        # Nothing reads this one.
+        announce_setting("free_shipping_from", "60", str(30 + now["seed"] % 20))
     if "db_unavailable" in (before, active):
         task = asyncio.create_task(_switch_pool(reachable=active != "db_unavailable"))
         background.add(task)
@@ -144,7 +156,7 @@ async def products():
 async def sales():
     days = 1
     if lab.active == "db_pool_exhausted":
-        days = 3650
+        days = 2600 + int(2000 * lab.level)
         lab.hit()
     async with state.pool.connection() as conn:
         orders, revenue = await (await query(conn, "SELECT * FROM sales_report(%s)", (days,))).fetchone()

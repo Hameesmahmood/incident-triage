@@ -40,9 +40,9 @@ async def charge(body: Charge, x_api_key: Annotated[str, Header()]):
     if active == "credential_expired":
         accepted = ROTATED_KEY
     elif active == "dependency_errors":
-        error_rate = 0.7
+        error_rate = 0.5 + 0.4 * lab.level
     elif active == "dependency_slow":
-        delay = random.uniform(3, 8)
+        delay = random.uniform(2 + 2 * lab.level, 7 + 3 * lab.level)
         lab.hit()
     await asyncio.sleep(delay)
     if x_api_key != accepted:
