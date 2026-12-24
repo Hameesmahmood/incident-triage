@@ -3,7 +3,8 @@
 The category is right or wrong. Each cited piece of evidence is one of:
 - tied: it belongs to the failure. Its trace is one the shop noted as touched, or it is the change that caused
   the failure, or it is one of the symptoms below that no single request shows.
-- contrast: it is from before the failure began, cited to show what normal looks like. Counted apart.
+- contrast: it is from before the failure touched its first request, cited to show what normal looks like.
+  Counted apart. A change is never contrast: citing a harmless one is a mistake.
 - unrelated: anything else, including a harmless change or the misleading customer message.
 Evidence precision is tied / (tied + unrelated).
 """
@@ -31,9 +32,9 @@ MESSAGE = "Contact form message"
 
 async def judge(conn: AsyncConnection, ws: UUID, truth: dict, item: dict) -> str:
     """Which of the three a cited log, span, trace or change is."""
-    if datetime.fromisoformat(item["at"]) < datetime.fromisoformat(truth["started_at"]):
+    at, category, trace = datetime.fromisoformat(item["at"]), truth["category"], item["trace_id"]
+    if at < datetime.fromisoformat(truth["started_at"]) and item["kind"] != "change":
         return "contrast"
-    category = truth["category"]
     if item["kind"] == "change":
         change = await _one(conn, "SELECT * FROM changes WHERE workspace_id = %s AND id = %s", ws, item["id"])
         kind, service, setting = CAUSES.get(category, (None, None, None))
@@ -46,11 +47,15 @@ async def judge(conn: AsyncConnection, ws: UUID, truth: dict, item: dict) -> str
         raised = [log["attributes"].get(k, "") for k in ("exception.type", "exception.message")]
         if category in SYMPTOMS and re.search(SYMPTOMS[category], " ".join([log["body"], *raised])):
             return "tied"
-    if item["trace_id"] in truth["traces"]:
+    if trace in truth["traces"] or (trace and await _held_up(conn, ws, category, trace)):
         return "tied"
-    return (
-        "tied" if item["trace_id"] and await _held_up(conn, ws, category, item["trace_id"]) else "unrelated"
+    first = await _one(
+        conn,
+        "SELECT min(started_at) AS at FROM spans WHERE workspace_id = %s AND trace_id = ANY(%s)",
+        ws,
+        truth["traces"],
     )
+    return "contrast" if first["at"] and at < first["at"] else "unrelated"
 
 
 async def _held_up(conn: AsyncConnection, ws: UUID, category: str, trace: str) -> bool:

@@ -71,13 +71,14 @@ async def test_a_loaded_recording_reads_the_same_and_does_not_hold_the_answer(ap
 async def test_cited_evidence_is_judged_against_what_the_failure_touched(app, shop):
     t = Telemetry()
     hit, _ = t.span(ago(20), error="")
-    healthy, _ = t.span(ago(20))
+    healthy, _ = t.span(ago(15))
+    just_before, _ = t.span(ago(55))
     earlier, _ = t.span(ago(90))
     t.log(ago(50), "Changed setting tax_region", event="config_change", setting="tax_region")
     t.log(ago(49), "Changed setting free_shipping_from", event="config_change", setting="free_shipping_from")
     t.log(ago(30), "Exception in app", severity="error", exception__message="Unknown tax region 'DX'")
     t.log(ago(30), "Contact form message could not be sorted: Unknown tax region", trace=hit)
-    t.log(ago(30), "Image cache miss")
+    t.log(ago(10), "Image cache miss")
     await t.send(shop)
     ws = UUID(shop.ws.split("/")[-1])
     truth = head("config_change", [hit])["truth"]
@@ -88,7 +89,8 @@ async def test_cited_evidence_is_judged_against_what_the_failure_touched(app, sh
             return await judge(conn, ws, truth, item)
 
         assert await verdict("trace", hit, hit, ago(20)) == "tied"
-        assert await verdict("trace", healthy, healthy, ago(20)) == "unrelated"
+        assert await verdict("trace", healthy, healthy, ago(15)) == "unrelated"
+        assert await verdict("trace", just_before, just_before, ago(55)) == "contrast"
         assert await verdict("trace", earlier, earlier, ago(90)) == "contrast"
         found = {}
         for table, text in (("logs", "body"), ("changes", "summary")):

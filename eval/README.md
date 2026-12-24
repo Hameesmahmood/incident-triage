@@ -30,7 +30,8 @@ docker compose stop storefront shop-api shop-worker payments control shop-db
 backend/.venv/bin/python eval/record.py dev test --shops 5
 ```
 
-Don't run anything heavy meanwhile. A starved shop has real failures of its own.
+Don't run anything heavy meanwhile: a starved shop has real failures of its own. `eval/check.py dev test` looks
+for that afterwards, and for anything in a recording that gives the answer away.
 
 ## Running the suite
 
@@ -39,6 +40,9 @@ backend/.venv/bin/python eval/run_suite.py dev --baseline-only   # free
 backend/.venv/bin/python eval/run_suite.py dev --dry-run         # what the agent would cost
 backend/.venv/bin/python eval/run_suite.py dev --budget 1.50
 ```
+
+The final measurement is three separate passes over the test set, for at most $8 in all. The third is run only
+if the dry run says it fits in what is left, so no failure type ends up with fewer runs than another.
 
 A run starts only if it can't take the total past `--budget`, even at the most a run may cost. Each results
 file has the commit, the model, the time, and every run with its investigation id; the steps stay in the
@@ -49,8 +53,8 @@ database.
 - **Category:** right or wrong. Inconclusive counts as wrong. Runs that the API or the app broke are counted
   apart.
 - **Evidence:** a citation is *tied* to the failure (a touched trace, the change that caused it, or a symptom no
-  single request shows, such as the worker restarting), *contrast* (from before the failure, showing what is
-  normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py). One rule was
+  single request shows, such as the worker restarting), *contrast* (from before the failure touched anything,
+  showing what is normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py). One rule was
   added after the first dev runs: work that a worker crash cut off mid-way is tied to the crash.
 - **Interval:** 95% Wilson, over recordings. Repeat runs of a recording aren't new incidents, so they don't
   narrow it.

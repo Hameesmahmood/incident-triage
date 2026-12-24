@@ -120,7 +120,50 @@
    "tool_errors": 0,
    "input_tokens": 47075,
    "output_tokens": 3161,
-   "cost_usd": 0.066121
+   "cost_usd": 0.066121,
+   "summary": "Since 13:04:37.5 UTC, payments has answered shop-api's POST /charges with 401, so shop-api returns 502 on POST /orders and storefront checkouts fail. This points to the key shop-api uses for payments having expired, been revoked or been rotated. The telemetry doesn't show which, because payments logs no reason and no such change was announced.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:05:19.030191+00:00",
+     "id": "591cbfe3297649e2",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments answers POST /charges with 401, and shop-api turns this into a 502 (trace T1).",
+     "trace_id": "3f424452252f5cdc371bc7a27091c7de"
+    },
+    {
+     "at": "2026-12-24T13:04:37.512654+00:00",
+     "id": "7eeee528a7775af4",
+     "ref": "S28",
+     "kind": "span",
+     "shows": "The first failing checkout seen, at 13:04:37.5, has the same 401 from payments.",
+     "trace_id": "c7613a89632f94560a70a4803f11ae99"
+    },
+    {
+     "at": "2026-12-24T13:04:36.657520+00:00",
+     "id": "0f023d83a6209bc7",
+     "ref": "S14",
+     "kind": "span",
+     "shows": "At 13:04:36.657, under a second earlier, the same call from the same shop-api version (1.4.0) returned 201.",
+     "trace_id": "a8c1b79ce43025c70086fb5e5e59386c"
+    },
+    {
+     "at": "2026-12-24T13:05:19.110929+00:00",
+     "id": "5da3855c1e26bad37ddaadb80fd8a8a2",
+     "ref": "L2",
+     "kind": "log",
+     "shows": "shop-api logs 'Payment failed'. There are 148 of these from 13:04:37.550, matching the storefront checkout failures.",
+     "trace_id": "3f424452252f5cdc371bc7a27091c7de"
+    },
+    {
+     "at": "2026-12-24T13:04:37.149092+00:00",
+     "id": "062b7a603479670a49a2b1e140254d6a",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.4.0 was deployed 0.4 s before the first failure. It is the closest other suspect, but the rejection is between shop-api and payments, which storefront doesn't call directly.",
+     "trace_id": null
+    }
+   ]
   },
   {
    "recording": "dependency_errors-107",
@@ -141,7 +184,50 @@
    "tool_errors": 0,
    "input_tokens": 51148,
    "output_tokens": 3089,
-   "cost_usd": 0.068031
+   "cost_usd": 0.068031,
+   "summary": "From about 13:09:03, payments began answering many POST /charges calls with 503 (65% of charge calls failed after 13:09:00, against 3% before). When shop-api's retry also fails, POST /orders returns 502 and storefront checkout fails. Why payments returns 503 is unknown: it has no logs or downstream spans in this telemetry, and no deploy or config change was announced.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:03.155774+00:00",
+     "id": "feb977bf697f4d7e",
+     "ref": "S32",
+     "kind": "span",
+     "shows": "payments itself returns 503 on POST /charges after 80 ms, with no downstream call recorded. This is one of the earliest failed checkouts.",
+     "trace_id": "9977f58a29ff72d8b42ccac4428fb05f"
+    },
+    {
+     "at": "2026-12-24T13:09:03.354801+00:00",
+     "id": "78e3d6caff3c4d45",
+     "ref": "S34",
+     "kind": "span",
+     "shows": "The retry also gets 503 from payments, and the order then fails with 502.",
+     "trace_id": "9977f58a29ff72d8b42ccac4428fb05f"
+    },
+    {
+     "at": "2026-12-24T13:09:42.532526+00:00",
+     "id": "a59317ab9afd5508",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "The same pattern at 13:09:42, so the failure is still going on.",
+     "trace_id": "c0e5140c9ce8522a1f003bdbae394d74"
+    },
+    {
+     "at": "2026-12-24T13:09:42.873808+00:00",
+     "id": "2dbc02a3f7fc8c5c",
+     "ref": "S16",
+     "kind": "span",
+     "shows": "Failures are intermittent: a 503 is followed by a successful retry (S18).",
+     "trace_id": "026a06880b6d169249ffb6fca13b7661"
+    },
+    {
+     "at": "2026-12-24T13:09:03.579154+00:00",
+     "id": "4e69d50013077e23b821bb04f42afa15",
+     "ref": "L68",
+     "kind": "log",
+     "shows": "One of the first 'Payment failed' errors in shop-api, at 13:09:03.",
+     "trace_id": "9977f58a29ff72d8b42ccac4428fb05f"
+    }
+   ]
   },
   {
    "recording": "db_pool_exhausted-104",
@@ -153,8 +239,8 @@
    "correct": false,
    "evidence": {
     "tied": 4,
-    "contrast": 0,
-    "unrelated": 2
+    "contrast": 1,
+    "unrelated": 1
    },
    "saw_message": false,
    "seconds": 26.9,
@@ -162,7 +248,58 @@
    "tool_errors": 1,
    "input_tokens": 55277,
    "output_tokens": 3749,
-   "cost_usd": 0.075334
+   "cost_usd": 0.075334,
+   "summary": "Right after storefront 3.2.0 was deployed at 13:08:59, shop-api's `SELECT * FROM sales_report(%s)` went from about 8 ms to about 18 s. These queries held database connections, even after storefront gave up at 10 s, so POST /orders, GET /products and further sales reports failed with PoolTimeout or slowed to 2-3 s from about 13:09:07. The likely cause is that the new release requests a far more expensive report, such as a wider range, but the telemetry doesn't show the query parameter, so that mechanism is inferred.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:08:59.044065+00:00",
+     "id": "2655f519b5914962083a6e004b3366b3",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.2.0 deployed at 13:08:59.044, the only announced change in the window",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:58.986260+00:00",
+     "id": "4a3369f781acd492e20939ed5032fef1",
+     "ref": "T26",
+     "kind": "trace",
+     "shows": "Last fast sales report, at 13:08:58.986, just before the deploy: same query text on shop-api 1.4.0 took 8 ms",
+     "trace_id": "4a3369f781acd492e20939ed5032fef1"
+    },
+    {
+     "at": "2026-12-24T13:08:59.455748+00:00",
+     "id": "a6b5da6ec866e4cd659bbdfbb9fabff7",
+     "ref": "T31",
+     "kind": "trace",
+     "shows": "First sales report after the deploy, at 13:08:59.455: the query took 18.2 s and storefront hit a read timeout at 10 s",
+     "trace_id": "a6b5da6ec866e4cd659bbdfbb9fabff7"
+    },
+    {
+     "at": "2026-12-24T13:09:24.727263+00:00",
+     "id": "7188ffd011e8b7fa00f9410dead25ae7",
+     "ref": "T13",
+     "kind": "trace",
+     "shows": "Later reports are just as slow (18.1 s query) and shop-api keeps running them after the caller has gone",
+     "trace_id": "7188ffd011e8b7fa00f9410dead25ae7"
+    },
+    {
+     "at": "2026-12-24T13:09:41.101812+00:00",
+     "id": "369a82518f4773e7668d1a957a0d8811",
+     "ref": "L8",
+     "kind": "log",
+     "shows": "PoolTimeout: no database connection available after 2 s in the sales endpoint",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:41.730780+00:00",
+     "id": "2486bced359df5ecec1bc7d2aa5fe835",
+     "ref": "L4",
+     "kind": "log",
+     "shows": "The same PoolTimeout in create_order, so unrelated endpoints are starved of connections",
+     "trace_id": null
+    }
+   ]
   },
   {
    "recording": "dependency_errors-108",
@@ -183,7 +320,50 @@
    "tool_errors": 0,
    "input_tokens": 38421,
    "output_tokens": 2322,
-   "cost_usd": 0.047601
+   "cost_usd": 0.047601,
+   "summary": "From about 13:09:05, payments began answering many of shop-api's POST /charges calls with 503, going from 2% to 50% failed. When a retry also fails, shop-api returns 502 and the storefront checkout fails. The fault is inside payments, but its telemetry doesn't show why: it has no logs, and its failing spans show no downstream calls or exceptions.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:05.191732+00:00",
+     "id": "c09be2872d0f46fc",
+     "ref": "S32",
+     "kind": "span",
+     "shows": "payments itself returns 503 after 49 ms at 13:09:05.191, before the storefront deploy. The retry (S34) fails the same way.",
+     "trace_id": "26597e8062c4c24d4e041ae01f7e8a88"
+    },
+    {
+     "at": "2026-12-24T13:09:46.321749+00:00",
+     "id": "42c13b0d5037d26d",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "Later in the incident payments still returns a quick 503 with no downstream call.",
+     "trace_id": "2c0b1fe770683c6a996bd3a0d7c7e092"
+    },
+    {
+     "at": "2026-12-24T13:09:05.095316+00:00",
+     "id": "26597e8062c4c24d4e041ae01f7e8a88",
+     "ref": "T12",
+     "kind": "trace",
+     "shows": "Two 503s from payments lead to a 502 from shop-api and a failed checkout.",
+     "trace_id": "26597e8062c4c24d4e041ae01f7e8a88"
+    },
+    {
+     "at": "2026-12-24T13:08:35.307832+00:00",
+     "id": "5731b4b32faf3ec6",
+     "ref": "S41",
+     "kind": "span",
+     "shows": "Occasional 503s already happened before the incident and succeeded on retry. This is background; what is new is the much higher rate.",
+     "trace_id": "03e38cda7158a7e85dac1cbb38fb3159"
+    },
+    {
+     "at": "2026-12-24T13:09:05.584769+00:00",
+     "id": "0d2f137b61db3eebf68dbaf802488a92",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "The only announced change, storefront 3.4.0 at 13:09:05.584, came after the first failures of this burst and does not touch payments, so it is ruled out.",
+     "trace_id": null
+    }
+   ]
   },
   {
    "recording": "worker_crash-119",
@@ -194,9 +374,9 @@
    "category": "worker_crash",
    "correct": true,
    "evidence": {
-    "tied": 5,
+    "tied": 7,
     "contrast": 0,
-    "unrelated": 2
+    "unrelated": 0
    },
    "saw_message": false,
    "seconds": 39.8,
@@ -204,7 +384,66 @@
    "tool_errors": 0,
    "input_tokens": 77877,
    "output_tokens": 5319,
-   "cost_usd": 0.096826
+   "cost_usd": 0.096826,
+   "summary": "From about 13:09:17, the shop-worker process repeatedly died and restarted (starts at 13:09:24, :34, :43 and :55), cutting off jobs mid-run, so confirmations queued up (49 waiting at 13:09:34, 120 with the oldest at 37 s by 13:10:05). Memory rose to 184\u2013208 MB before some of the deaths, against about 55 MB after a restart, which suggests an out-of-memory kill. No log records the exit reason, and I did not identify what is using the memory.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:24.398223+00:00",
+     "id": "8d88f1bd51815a78d5d32136e2f0f1ba",
+     "ref": "L59",
+     "kind": "log",
+     "shows": "Worker started again at 13:09:24, after the 2-second heartbeat stopped following 13:09:16.6.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:55.598046+00:00",
+     "id": "edab3c3e0e53dc582754e9737a75a5d6",
+     "ref": "L52",
+     "kind": "log",
+     "shows": "Another start at 13:09:55, one of four in about 30 s (also L57 and L55). None appear in the earlier worker logs available.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:16.605090+00:00",
+     "id": "2ea4dc281eeae4d0db26bcdda0578383",
+     "ref": "L60",
+     "kind": "log",
+     "shows": "Memory jumped from 84 MB to 184 MB just before the first death.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:45.779795+00:00",
+     "id": "33c6e7f2a3e9a76508afb006a7c00ec6",
+     "ref": "L53",
+     "kind": "log",
+     "shows": "Memory reached 208 MB before the 13:09:55 restart, against 55 MB on a fresh process.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:37.123126+00:00",
+     "id": "84090380fe8b8007073d156c677331e0",
+     "ref": "T25",
+     "kind": "trace",
+     "shows": "A restock job stopped after one update and never recorded its parent span, so it was cut off mid-run.",
+     "trace_id": "84090380fe8b8007073d156c677331e0"
+    },
+    {
+     "at": "2026-12-24T13:09:16.750752+00:00",
+     "id": "7274113e8ab706441ac7bcd01707fadb",
+     "ref": "T41",
+     "kind": "trace",
+     "shows": "The restock at 13:09:16.75 also never completed, matching the time of the first death. Healthy runs such as T2 record a parent span.",
+     "trace_id": "7274113e8ab706441ac7bcd01707fadb"
+    },
+    {
+     "at": "2026-12-24T13:10:05.661553+00:00",
+     "id": "f4cadc2202b149f548e8900db40200f5",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "The confirmation backlog had grown to 120 jobs, the oldest 37 s old.",
+     "trace_id": null
+    }
+   ]
   },
   {
    "recording": "worker_crash-120",
@@ -225,7 +464,75 @@
    "tool_errors": 0,
    "input_tokens": 121343,
    "output_tokens": 5713,
-   "cost_usd": 0.121326
+   "cost_usd": 0.121326,
+   "summary": "shop-worker has been dying and restarting over and over since shortly after 13:08:47, so confirmation jobs pile up (116 waiting, oldest 35 s at 13:09:35). Memory spikes point to it running out of memory while processing confirmations, but no out-of-memory or exit log was seen, and what makes memory grow is not established.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:08:52.081680+00:00",
+     "id": "2cc6cae35d911edaccb883eb9d03d007",
+     "ref": "L63",
+     "kind": "log",
+     "shows": "\"Worker started\" at 13:08:52 after the 2-second heartbeats stopped at 13:08:46.9. No shutdown or deploy of shop-worker was announced.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:36.650366+00:00",
+     "id": "11f3fa117797046fbc702fb827091dcb",
+     "ref": "L52",
+     "kind": "log",
+     "shows": "Another start at 13:09:36, the latest of six since 13:08:52 (also 13:08:59, 13:09:07, 13:09:13 and 13:09:23), each back at 55 MB.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:46.889323+00:00",
+     "id": "034758027b31fd84228703a648ef8bb0",
+     "ref": "L64",
+     "kind": "log",
+     "shows": "Memory jumped to 234 MB just before the first gap, from 84 MB two seconds earlier. It had been 84-109 MB in the preceding minute shown.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:46.692554+00:00",
+     "id": "462e47e2d013457d",
+     "ref": "S21",
+     "kind": "span",
+     "shows": "Confirmation job 833 ran with the process at 234 MB, the last work seen before the first restart.",
+     "trace_id": "d064b84885252cff46744594758a8b20"
+    },
+    {
+     "at": "2026-12-24T13:09:25.454566+00:00",
+     "id": "c06e68eda1803479",
+     "ref": "S98",
+     "kind": "span",
+     "shows": "A later confirmation job (879) ran at 258 MB and waited about 25 s in the queue.",
+     "trace_id": "bcb6a45466ee1ba90dc805449bd1599f"
+    },
+    {
+     "at": "2026-12-24T13:09:35.631413+00:00",
+     "id": "46a6ec1ddb4c43201e4effb1d271ad6e",
+     "ref": "L3",
+     "kind": "log",
+     "shows": "Backlog of 116 confirmations, oldest 35 s, growing steadily.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:46.843513+00:00",
+     "id": "97657b22445aa51d40fd014657d1d2dc",
+     "ref": "T58",
+     "kind": "trace",
+     "shows": "Order 834, queued right after job 833, had no completed confirmation span, consistent with the worker dying on or after it.",
+     "trace_id": "97657b22445aa51d40fd014657d1d2dc"
+    },
+    {
+     "at": "2026-12-24T13:08:45.122113+00:00",
+     "id": "85a2eac3c819383347a3930a9c8014ef",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.5.0 was deployed at 13:08:45, just before the first memory spike. This is only a time correlation; no mechanism was found.",
+     "trace_id": null
+    }
+   ]
   }
- ]
+ ],
+ "scored_again": "with the final scoring rules, before any test run"
 }

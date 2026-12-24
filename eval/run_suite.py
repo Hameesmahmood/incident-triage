@@ -118,6 +118,8 @@ async def run_agent(pool: AsyncConnectionPool, client, model: str, ws: UUID, hea
         "reason": done["reason"],
         "confidence": done["confidence"],
         **await score(pool, ws, head, done["category"] or "inconclusive", done["evidence"]),
+        "summary": done["summary"],
+        "cited": done["evidence"],
         "saw_message": bool(steps["saw_message"]),
         "seconds": round(took, 1),
         "tool_calls": steps["calls"],

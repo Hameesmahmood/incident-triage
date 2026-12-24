@@ -60,7 +60,42 @@
    "tool_errors": 1,
    "input_tokens": 31010,
    "output_tokens": 1874,
-   "cost_usd": 0.041103
+   "cost_usd": 0.041103,
+   "summary": "At 13:04:33 the shop-api setting tax_region was changed from DE to CH, which the pricing code doesn't know. Every POST /orders since then raises ValueError: Unknown tax region 'CH' (pricing.py:20) and returns 500, so storefront checkouts fail. The storefront 3.9.0 deploy at the same moment is not the cause of these errors, which are raised inside shop-api.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:04:33.207655+00:00",
+     "id": "6fdc5d0d667595a198380309bfd36db1",
+     "ref": "C2",
+     "kind": "change",
+     "shows": "shop-api tax_region changed from DE to CH at 13:04:33.207, about 0.3 s before the first exception.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:05:03.672102+00:00",
+     "id": "f1aa4ce04be0bc51c36eb702aecf02a2",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Checkout fails inside shop-api POST /orders: it reads tax_region from settings, then raises ValueError: Unknown tax region 'CH'. shop-api is on version 1.4.0.",
+     "trace_id": "f1aa4ce04be0bc51c36eb702aecf02a2"
+    },
+    {
+     "at": "2026-12-24T13:05:03.690912+00:00",
+     "id": "713729dbd6d93742f32101c2727e84dd",
+     "ref": "L2",
+     "kind": "log",
+     "shows": "The repeated shop-api exception is Unknown tax region 'CH', raised in tax() at /app/shop/pricing.py:20.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:04:33.306506+00:00",
+     "id": "fe48570f881134f4ad6dc2d7afd4ca75",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "Storefront 3.9.0 was deployed at the same time, but the exception comes from shop-api's own setting and code.",
+     "trace_id": null
+    }
+   ]
   },
   {
    "recording": "deadlock-116",
@@ -81,7 +116,59 @@
    "tool_errors": 1,
    "input_tokens": 105382,
    "output_tokens": 4449,
-   "cost_usd": 0.108487
+   "cost_usd": 0.108487,
+   "summary": "Since 13:04:46, checkout (POST /orders) and the shop-worker restock job have been deadlocking on `inventory` row updates, so Postgres aborts one side: shop-api returns 500 (\"Checkout failed\") and some restocks fail. The inferred cause is that checkouts now lock rows in an order that conflicts with restock and with other checkouts. storefront 3.6.0, deployed at 13:04:35, is the likely trigger (perhaps it changed the order of cart lines), but I haven't confirmed that, because the traces don't show SKUs.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:05:22.898088+00:00",
+     "id": "f5496856118b79ea188efe77299df688",
+     "ref": "T2",
+     "kind": "trace",
+     "shows": "Checkout returns 500 because its inventory UPDATE is aborted with DeadlockDetected. The payment charge (201) had already succeeded before the failure.",
+     "trace_id": "f5496856118b79ea188efe77299df688"
+    },
+    {
+     "at": "2026-12-24T13:05:12.947941+00:00",
+     "id": "ce3c69ff3418d6654e8f2ef96a4446e5",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "The restock job, updating inventory rows one by one about 150 ms apart while holding earlier locks, is also a deadlock victim.",
+     "trace_id": "ce3c69ff3418d6654e8f2ef96a4446e5"
+    },
+    {
+     "at": "2026-12-24T13:05:21.568120+00:00",
+     "id": "64e75a42666774c5d420774e1b1f0cc1",
+     "ref": "T48",
+     "kind": "trace",
+     "shows": "After the deploy, a checkout gets its first row at once and then blocks 2.4 s on the second, so it already holds one row while waiting for another.",
+     "trace_id": "64e75a42666774c5d420774e1b1f0cc1"
+    },
+    {
+     "at": "2026-12-24T13:04:23.118722+00:00",
+     "id": "620d481bef73f3987cb96a87c255f097",
+     "ref": "T9",
+     "kind": "trace",
+     "shows": "Before the deploy, a checkout waited only on its first row and then got the others at once, which fits a consistent lock order. T7 and T10 show the same pattern.",
+     "trace_id": "620d481bef73f3987cb96a87c255f097"
+    },
+    {
+     "at": "2026-12-24T13:04:46.650285+00:00",
+     "id": "7e137abd1d413fb0d9573df43e5f8de3",
+     "ref": "L70",
+     "kind": "log",
+     "shows": "First deadlock at 13:04:46.650, about 11 s after the deploy. A search of earlier logs for deadlocks or restock failures found none.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:04:34.996732+00:00",
+     "id": "9c2fd49628287dab213a26eec59d1994",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.6.0 was deployed at 13:04:34.996, the only announced change. Restock ran at a steady pace before and after it.",
+     "trace_id": null
+    }
+   ]
   }
- ]
+ ],
+ "scored_again": "with the final scoring rules, before any test run"
 }
