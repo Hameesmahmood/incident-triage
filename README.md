@@ -33,6 +33,8 @@ workspace's `ai_daily_cap_usd` ($2.00 to start with) limits the total per day. O
 `python3 shop/check_faults.py` runs all ten in turn and checks that their symptoms reach the app, that
 the shop recovers, and that nothing in the telemetry names the answer.
 
+How the agent is measured, and how to run that: [eval/README.md](eval/README.md).
+
 Backend tests need Docker (they start Postgres with Testcontainers):
 
 ```sh

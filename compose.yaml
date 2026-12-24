@@ -17,6 +17,12 @@ x-shop-env: &shop-env
   OTEL_BLRP_SCHEDULE_DELAY: "500"
   OTEL_SEMCONV_STABILITY_OPT_IN: http
 
+# Each check starts a process, so they are frequent only until the service is up.
+x-health: &often-at-first
+  interval: 30s
+  start_period: 60s
+  start_interval: 1s
+
 services:
   app-db:
     image: postgres:18-alpine
@@ -30,8 +36,7 @@ services:
       - app-db:/var/lib/postgresql
     healthcheck: &pg-health
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER"]
-      interval: 2s
-      retries: 15
+      <<: *often-at-first
 
   seed:
     build: ./backend
@@ -58,8 +63,7 @@ services:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
-      interval: 2s
-      retries: 15
+      <<: *often-at-first
 
   # Opens incidents and runs investigations. Without ANTHROPIC_API_KEY in .env, those stay queued.
   worker:
@@ -95,8 +99,7 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/healthz')"]
-      interval: 2s
-      retries: 15
+      <<: *often-at-first
 
   payments:
     <<: *shop

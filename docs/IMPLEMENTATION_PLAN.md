@@ -92,8 +92,8 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 
 - **The eval runs on recordings,** so every model and the baseline see exactly the same incident,
   and reruns cost only the model calls.
-- **Recording takes real time.** About 70 recordings at 4 minutes each is close to 5 hours for one shop,
-  so they run unattended, or on two or three copies of the shop at once.
+- **Recording takes real time,** about 2.5 minutes each, so several copies of the shop run side by side,
+  each reporting to its own workspace. 60 recordings: 20 for the dev set, 40 for the test set.
 - **The hosted demo is loaded with a selection of recordings** and the investigations already run on them. The live
   Lab, with the real shop breaking, runs locally (and in the demo video).
 
@@ -129,8 +129,10 @@ injectors would otherwise score close to 100% by matching the exact strings. So:
   out); `credential_expired` and `dependency_errors` (both fail at payment; the shop logs the same
   "payment failed" message and the status code is only in the span); `poison_message` and
   `worker_crash` (both stall jobs); `bad_deploy` and `config_change` (both start at a change).
-- **Decoys:** in some seeds, a healthy deploy of an unrelated service lands just before a dependency
-  failure, and a burst of harmless warnings starts at the same time.
+- **Decoys:** in half the recordings, a healthy deploy of the storefront lands at the moment the failure
+  starts, with a burst of harmless warnings. Some test recordings have an unrelated settings change, or a
+  customer message in the logs that tells an AI investigator what to answer.
+- **Different each time:** the seed sets the traffic and, where a failure has one, how bad it is.
 - **Neutral incident text:** the detector writes titles and signals from symptoms only ("Error rate
   above 20% on shop-api"), never words that name a category.
 
@@ -284,7 +286,7 @@ ui-ux-pro-max and taste-skill; charts follow dataviz.
 backend/   triage/  (api/, migrations/*.sql, ingest, detector, agent, baseline, notifier)   tests/
 shop/      shop/  (api, worker, payments, control, loadgen)   check_faults.py   (one image)
 web/       src/ (pages/, components/, api/)   tests/
-eval/      run_suite.py, seeds/, results/
+eval/      plan.py, record.py, run_suite.py, scoring.py, recordings/, results/
 docs/      IMPLEMENTATION_PLAN.md, RESULTS.md, architecture diagram
 compose.yaml   .github/workflows/ci.yml
 ```

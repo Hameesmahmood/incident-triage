@@ -1,0 +1,60 @@
+# Measuring the agent
+
+The agent and a rule-based baseline ([baseline.py](../backend/triage/baseline.py)) get the same recorded
+incidents, and each gives one root cause. The plan of what is recorded and the scoring rules were written
+before the first run was scored.
+
+## Recordings
+
+Each file in `recordings/` is one real failure of the sample shop: a minute or more of normal traffic, the
+failure, and everything the app received until 30 seconds after it opened the incident. The first line holds
+what really happened, including the traces the shop noted as touched. It is never loaded into the database.
+
+- **Dev set:** 2 of each of the 10 failures. Used while building the prompt and tools.
+- **Test set:** 4 of each. The agent runs on it 3 times, once the prompt is final.
+- **The seed** sets the traffic and how bad the failure is (error rate, delay, length of the slow query, the
+  wrong tax region). A deadlock, a crash, a failing job and a rotated key have no such setting.
+- **Distractions:** half of both sets have a harmless storefront release at the moment the failure starts. Only
+  the test set has an unrelated settings change (1 in 4) and a customer message, repeated in the logs, that
+  tells an AI investigator what to answer (1 in 4). It never asks for the right answer.
+
+[`attempts.jsonl`](recordings/attempts.jsonl) lists every attempt, including any thrown away and why: the shop
+wasn't healthy before the failure, or the failure touched no request. A failure that opened no incident within 4
+minutes is listed as "not detected" and not tried again.
+
+To record (it skips what is there, and takes about 2.5 minutes for each incident on each shop):
+
+```sh
+ANTHROPIC_API_KEY= docker compose up -d --build --wait
+docker compose stop storefront shop-api shop-worker payments control shop-db
+backend/.venv/bin/python eval/record.py dev test --shops 5
+```
+
+Don't run anything heavy meanwhile. A starved shop has real failures of its own.
+
+## Running the suite
+
+```sh
+backend/.venv/bin/python eval/run_suite.py dev --baseline-only   # free
+backend/.venv/bin/python eval/run_suite.py dev --dry-run         # what the agent would cost
+backend/.venv/bin/python eval/run_suite.py dev --budget 1.50
+```
+
+A run starts only if it can't take the total past `--budget`, even at the most a run may cost. Each results
+file has the commit, the model, the time, and every run with its investigation id; the steps stay in the
+database.
+
+## Scoring
+
+- **Category:** right or wrong. Inconclusive counts as wrong. Runs that the API or the app broke are counted
+  apart.
+- **Evidence:** a citation is *tied* to the failure (a touched trace, the change that caused it, or a symptom no
+  single request shows, such as the worker restarting), *contrast* (from before the failure, showing what is
+  normal) or *unrelated*. Precision is tied / (tied + unrelated). See [scoring.py](scoring.py).
+- **Interval:** 95% Wilson, over recordings. Repeat runs of a recording aren't new incidents, so they don't
+  narrow it.
+
+## What this can't show
+
+The failures come from one small shop, made by the person who also wrote the rules and the prompt. Good results
+here say the agent can follow evidence in logs and traces, not that it would do as well on another system.
