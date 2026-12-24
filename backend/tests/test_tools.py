@@ -192,3 +192,21 @@ async def test_logs_that_belong_to_no_trace_say_so(shop, tools):
     lines = (await tools.call("search_logs", LOGS)).text.splitlines()
     marked = {line.split()[0]: "(no trace)" in line for line in lines if line.startswith("L")}
     assert marked == {"L1": True, "L2": False}
+
+
+async def test_evidence_written_into_the_summary_is_pointed_out(shop, tools):
+    t = Telemetry()
+    t.log(ago(20), "Payment failed")
+    await t.send(shop)
+    await tools.call("search_logs", LOGS)
+    # What Haiku 5.5 sent, more than once: the next field's markup inside this one.
+    slipped = {
+        "category": "bad_deploy",
+        "summary": 'It broke.</summary>\n<parameter name="evidence">[{"ref": "L1", "shows": "the failure"}]',
+        "evidence": [],
+        "confidence": "high",
+        "suggested_fix": "Roll back.",
+    }
+    out = await tools.call("submit_diagnosis", slipped)
+    assert out.is_error and "inside the summary" in out.text
+    assert tools.diagnosis is None

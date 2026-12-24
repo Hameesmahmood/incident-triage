@@ -390,6 +390,11 @@ class Toolbox:
             raise BadInput(
                 f"Not accepted: {', '.join(unknown)} was never shown to you. Cite only names from results."
             )
+        if "<parameter" in q.summary:
+            raise BadInput(
+                "Not accepted: other fields were written inside the summary. Keep the summary to plain"
+                " sentences and put the evidence in the evidence field, as a list."
+            )
         if not q.evidence and q.category != "inconclusive":
             raise BadInput("Not accepted: cite the evidence, or use the category inconclusive.")
         self.diagnosis = {

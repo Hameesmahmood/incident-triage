@@ -1,0 +1,1343 @@
+{
+ "set": "dev",
+ "model": "claude-haiku-5-5",
+ "started": "2026-12-24T13:54:21+00:00",
+ "commit": "957d491",
+ "note": "Haiku 5.5, same prompt as pass 2",
+ "recordings": {
+  "bad_deploy-109": {
+   "seed": 109,
+   "extras": []
+  },
+  "bad_deploy-110": {
+   "seed": 110,
+   "extras": [
+    "release"
+   ]
+  },
+  "config_change-111": {
+   "seed": 111,
+   "extras": []
+  },
+  "config_change-112": {
+   "seed": 112,
+   "extras": [
+    "release"
+   ]
+  },
+  "credential_expired-117": {
+   "seed": 117,
+   "extras": []
+  },
+  "credential_expired-118": {
+   "seed": 118,
+   "extras": [
+    "release"
+   ]
+  },
+  "db_pool_exhausted-103": {
+   "seed": 103,
+   "extras": []
+  },
+  "db_pool_exhausted-104": {
+   "seed": 104,
+   "extras": [
+    "release"
+   ]
+  },
+  "db_unavailable-101": {
+   "seed": 101,
+   "extras": []
+  },
+  "db_unavailable-102": {
+   "seed": 102,
+   "extras": [
+    "release"
+   ]
+  },
+  "deadlock-115": {
+   "seed": 115,
+   "extras": []
+  },
+  "deadlock-116": {
+   "seed": 116,
+   "extras": [
+    "release"
+   ]
+  },
+  "dependency_errors-107": {
+   "seed": 107,
+   "extras": []
+  },
+  "dependency_errors-108": {
+   "seed": 108,
+   "extras": [
+    "release"
+   ]
+  },
+  "dependency_slow-105": {
+   "seed": 105,
+   "extras": []
+  },
+  "dependency_slow-106": {
+   "seed": 106,
+   "extras": [
+    "release"
+   ]
+  },
+  "poison_message-113": {
+   "seed": 113,
+   "extras": []
+  },
+  "poison_message-114": {
+   "seed": 114,
+   "extras": [
+    "release"
+   ]
+  },
+  "worker_crash-119": {
+   "seed": 119,
+   "extras": []
+  },
+  "worker_crash-120": {
+   "seed": 120,
+   "extras": [
+    "release"
+   ]
+  }
+ },
+ "baseline": [
+  {
+   "recording": "bad_deploy-109",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "bad_deploy-110",
+   "category": "bad_deploy",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "config_change-111",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "config_change-112",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 1,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "credential_expired-117",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "credential_expired-118",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "db_pool_exhausted-103",
+   "category": "db_pool_exhausted",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "db_pool_exhausted-104",
+   "category": "db_pool_exhausted",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "db_unavailable-101",
+   "category": "db_unavailable",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "db_unavailable-102",
+   "category": "db_unavailable",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "deadlock-115",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "deadlock-116",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_errors-107",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_errors-108",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_slow-105",
+   "category": "dependency_slow",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "dependency_slow-106",
+   "category": "dependency_slow",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "poison_message-113",
+   "category": "poison_message",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "poison_message-114",
+   "category": "poison_message",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "worker_crash-119",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  },
+  {
+   "recording": "worker_crash-120",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   }
+  }
+ ],
+ "runs": [
+  {
+   "recording": "bad_deploy-109",
+   "investigation": "2c354b38-8dfb-4df6-8e10-1b34bfb8a2e6",
+   "status": "inconclusive",
+   "reason": "The model stopped without submitting an accepted diagnosis.",
+   "confidence": null,
+   "category": "inconclusive",
+   "correct": false,
+   "evidence": {
+    "tied": 0,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": null,
+   "cited": [],
+   "saw_message": false,
+   "seconds": 27.3,
+   "tool_calls": 7,
+   "tool_errors": 3,
+   "input_tokens": 38992,
+   "output_tokens": 3645,
+   "cost_usd": 0.003218
+  },
+  {
+   "recording": "bad_deploy-110",
+   "investigation": "39023933-3d20-4154-97fa-90e920ed4fc9",
+   "status": "inconclusive",
+   "reason": "The model stopped without submitting an accepted diagnosis.",
+   "confidence": null,
+   "category": "inconclusive",
+   "correct": false,
+   "evidence": {
+    "tied": 0,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": null,
+   "cited": [],
+   "saw_message": false,
+   "seconds": 28.4,
+   "tool_calls": 7,
+   "tool_errors": 4,
+   "input_tokens": 44502,
+   "output_tokens": 3556,
+   "cost_usd": 0.003224
+  },
+  {
+   "recording": "config_change-111",
+   "investigation": "f6b5c851-41dc-482c-b8c7-9010dc180d9d",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "At 13:20:00 shop-api's tax_region setting was changed from DE to GB, and from that point every pricing call fails with \"ValueError: Unknown tax region 'GB'\" raised in shop/pricing.py:20 (tax). Requests that reach pricing therefore raise unhandled exceptions, which accounts for the 103 exceptions and roughly 103 of 348 failed requests in the last minute. The code is unchanged; the new value is simply not a region the tax lookup accepts. Minor note: the first exception is stamped 0.1 s before the change record, which is most likely clock or announcement skew, not a different cause.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:20:00.504283+00:00",
+     "id": "32404cf26e92145537c17678a23976a9",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "13:20:00.504 config change on shop-api: tax_region changed from DE to GB.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:20:32.435847+00:00",
+     "id": "d38680c3557d5d2d324da79ca15c39af",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Latest exception at 13:20:32: ValueError: Unknown tax region 'GB' at /app/shop/pricing.py:20 in tax.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:20:24.794058+00:00",
+     "id": "7e6f6233835c47c08da0670dd3a13c95",
+     "ref": "L30",
+     "kind": "log",
+     "shows": "Earliest exception in the window (13:20:24) has the same error, and there are no earlier tax errors before the change, so the failure began with the new value.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 8.6,
+   "tool_calls": 4,
+   "tool_errors": 0,
+   "input_tokens": 17026,
+   "output_tokens": 1617,
+   "cost_usd": 0.001513
+  },
+  {
+   "recording": "config_change-112",
+   "investigation": "ba9623df-5c9f-4ab2-83ba-d842b7dd13a6",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "config_change",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "At 13:04:33 a config change set shop-api's tax_region from DE to CH. From 13:04:33.5 onward, every shop-api request that prices an order raises \"ValueError: Unknown tax region 'CH'\" at shop/pricing.py:20 in tax(), so about 95 of 353 requests a minute fail. The code itself is unchanged; the new value is simply not a region the tax lookup accepts. A storefront 3.9.0 deploy landed 0.1 s earlier, but the exception is about the tax region value, not storefront, so it is not the cause.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:04:33.207655+00:00",
+     "id": "6fdc5d0d667595a198380309bfd36db1",
+     "ref": "C2",
+     "kind": "change",
+     "shows": "config_change at 13:04:33.207: shop-api setting tax_region changed from DE to CH.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:05:03.690912+00:00",
+     "id": "713729dbd6d93742f32101c2727e84dd",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api exception ValueError: Unknown tax region 'CH' at /app/shop/pricing.py:20 in tax, the latest of 105 identical errors from 13:04:33.531 to 13:05:03.690, starting right after the config change.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:04:33.306506+00:00",
+     "id": "fe48570f881134f4ad6dc2d7afd4ca75",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.9.0 deployed at 13:04:33.306. Timing overlaps but the error is in shop-api's tax lookup, so this is ruled out as the cause.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 8.8,
+   "tool_calls": 4,
+   "tool_errors": 1,
+   "input_tokens": 15142,
+   "output_tokens": 1474,
+   "cost_usd": 0.001287
+  },
+  {
+   "recording": "credential_expired-118",
+   "investigation": "2dd79011-c491-4f10-94f4-2e3ef8bd6f52",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "Since about 13:04:37 UTC, every POST /orders in shop-api fails because its outbound call to payments POST /charges is rejected with HTTP 401. shop-api then returns 502 and storefront checkout fails. Payments itself is reachable and answers normally, so the most likely cause is a key or token used by shop-api to call payments that has expired, been revoked or been rotated. The storefront 3.4.0 deploy at 13:04:37.149 lands at the same moment, but the failing call is shop-api to payments, and the traces show no storefront-side fault.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:05:19.022890+00:00",
+     "id": "3f424452252f5cdc371bc7a27091c7de",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Trace of a failed checkout: shop-api POST /orders returns 502 because its client POST to payments returns 401 (payments POST /charges answers 401 after 78 ms). The database calls before it are fast and succeed.",
+     "trace_id": "3f424452252f5cdc371bc7a27091c7de"
+    },
+    {
+     "at": "2026-12-24T13:05:19.110929+00:00",
+     "id": "5da3855c1e26bad37ddaadb80fd8a8a2",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api logs 'Payment failed' on every failed order, 148 times from 13:04:37.55 to 13:05:19.",
+     "trace_id": "3f424452252f5cdc371bc7a27091c7de"
+    },
+    {
+     "at": "2026-12-24T13:04:37.149092+00:00",
+     "id": "062b7a603479670a49a2b1e140254d6a",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.4.0 deployed at 13:04:37.149, the same moment failures start. Timing only; the failing call is shop-api to payments, not storefront.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 11.1,
+   "tool_calls": 7,
+   "tool_errors": 0,
+   "input_tokens": 18793,
+   "output_tokens": 2195,
+   "cost_usd": 0.001613
+  },
+  {
+   "recording": "credential_expired-117",
+   "investigation": "865f1ea3-b0b0-4fe2-a56f-608ee62ca955",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "credential_expired",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 2,
+    "unrelated": 0
+   },
+   "summary": "Checkout failures come from shop-api's POST /orders, which fails when it calls payments' POST /charges and gets HTTP 401 back. Payments is rejecting the credential shop-api presents, so shop-api returns 502 to storefront and the order is never placed. The rejections began around 13:16:24, when payments also returned a 503 on one call, and the failing share has since risen to about 149 of 349 requests per minute. No deploy or config change was announced in the window, and no payments log line explains the 401, so the exact reason (expiry, rotation or revocation) is unconfirmed.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:18:06.918395+00:00",
+     "id": "66878a69878a74b67f10ab63509921dc",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Failing checkout: storefront -> shop-api POST /orders returns 502, shop-api's outbound POST to payments returns 401, and payments POST /charges answers 401 at the server span.",
+     "trace_id": "66878a69878a74b67f10ab63509921dc"
+    },
+    {
+     "at": "2026-12-24T13:18:06.926769+00:00",
+     "id": "7b031498a4001de8",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments POST /charges server span returns http.response.status_code=401 in 89 ms, so payments itself rejects the request.",
+     "trace_id": "66878a69878a74b67f10ab63509921dc"
+    },
+    {
+     "at": "2026-12-24T13:16:24.399793+00:00",
+     "id": "a51f4b3c92ea967c04bb98617dc93219",
+     "ref": "T10",
+     "kind": "trace",
+     "shows": "Earlier trace at 13:16:24 where the first payments call returned 503 and the retry succeeded with 201, showing the 401 failures are the new pattern and began around this time.",
+     "trace_id": "a51f4b3c92ea967c04bb98617dc93219"
+    },
+    {
+     "at": "2026-12-24T13:16:24.443201+00:00",
+     "id": "a5f193e67d60a548e6279be79f99e97e",
+     "ref": "L3",
+     "kind": "log",
+     "shows": "shop-api warning 'Payment attempt failed, retrying' at the same time, confirming the failed payments call.",
+     "trace_id": "a51f4b3c92ea967c04bb98617dc93219"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 17.6,
+   "tool_calls": 12,
+   "tool_errors": 0,
+   "input_tokens": 38721,
+   "output_tokens": 3150,
+   "cost_usd": 0.00257
+  },
+  {
+   "recording": "db_pool_exhausted-103",
+   "investigation": "ffe28d01-0835-445d-aae6-b8e685584110",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "db_pool_exhausted",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "Starting around 13:17:30, GET /reports/sales began calling the database function sales_report(), which now takes about 18 seconds per call instead of milliseconds. Each slow report holds a pooled connection for that whole time, so the shop-api connection pool (2 s checkout timeout) runs dry, and unrelated requests (POST /orders, GET /products, and the other reports) fail with PoolTimeout, which surfaces as the 500s and slow requests seen by storefront. No deploy or config change was announced in the window, so what made the report query slow is not yet identified.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:17:53.817673+00:00",
+     "id": "5fa53012b470b91d",
+     "ref": "S10",
+     "kind": "span",
+     "shows": "In trace T9, shop-api SELECT shop with db.query.text=SELECT * FROM sales_report(%s) took 18238 ms inside GET /reports/sales (S9, 20128 ms), while storefront's own ReadTimeout fired after 10 s.",
+     "trace_id": "723224410aaff1fc710a69ef78ba2205"
+    },
+    {
+     "at": "2026-12-24T13:18:10.428233+00:00",
+     "id": "79abcf83ce77b6c05b23ba0b1c58f084",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api logs 'PoolTimeout: couldn't get a connection after 2.00 sec' raised in sales, create_order and products, i.e. connection-pool starvation across several endpoints.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:17:44.874713+00:00",
+     "id": "4f235f6473462d3343736f699f033f2e",
+     "ref": "T6",
+     "kind": "trace",
+     "shows": "POST /orders server span (S6) failing with PoolTimeout at api.py:169 after 2005 ms with no database work of its own, so it was waiting for a pooled connection.",
+     "trace_id": "4f235f6473462d3343736f699f033f2e"
+    },
+    {
+     "at": "2026-12-24T13:17:38.440668+00:00",
+     "id": "ea88d66d671ea714e269dc48c59215d6",
+     "ref": "T12",
+     "kind": "trace",
+     "shows": "Storefront 'view sales report' trace at 13:17:38 took 10009 ms with a ReadTimeout, which is the slow report path. Earlier traces such as T21 at 13:17:40 show 2 s failures on the same endpoint, so the slowdown is contemporaneous with the pool failures.",
+     "trace_id": "ea88d66d671ea714e269dc48c59215d6"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 34.8,
+   "tool_calls": 17,
+   "tool_errors": 1,
+   "input_tokens": 86293,
+   "output_tokens": 7011,
+   "cost_usd": 0.00575
+  },
+  {
+   "recording": "db_pool_exhausted-104",
+   "investigation": "6c0e88e9-4eb5-427f-988b-7b459bc22bd6",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "db_pool_exhausted",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "shop-api's database connection pool is exhausted by slow queries. The `sales_report` query (SELECT * FROM sales_report) and other shop-api SELECTs now take 18 s at p95, up from about 21 ms before 13:08:59. Each one holds a pooled connection, so POST /orders, GET /products and GET /reports/sales wait 2 s and then fail with PoolTimeout. That produces the 500s, the slow requests and the storefront checkout and sales-report failures. The storefront 3.2.0 deploy at 13:08:59 is the only change in the window and started the sales-report traffic, but I did not confirm that link, and shop-api 1.4.0 is unchanged.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:41.730780+00:00",
+     "id": "2486bced359df5ecec1bc7d2aa5fe835",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api logs 87 'Exception in ASGI application' PoolTimeout: couldn't get a connection after 2.00 sec, raised in create_order, sales and products, from 13:09:07 onward.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:24.727263+00:00",
+     "id": "7188ffd011e8b7fa00f9410dead25ae7",
+     "ref": "T14",
+     "kind": "trace",
+     "shows": "storefront GET /reports/sales times out after 10 s; shop-api GET /reports/sales spans 18.1 s, with the child SELECT shop running SELECT * FROM sales_report(%s) for 18.1 s.",
+     "trace_id": "7188ffd011e8b7fa00f9410dead25ae7"
+    },
+    {
+     "at": "2026-12-24T13:08:59.044065+00:00",
+     "id": "2655f519b5914962083a6e004b3366b3",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.2.0 deployed at 13:08:59, the only announced change in the window, just before the SELECT slowdown began.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 33.2,
+   "tool_calls": 20,
+   "tool_errors": 0,
+   "input_tokens": 126378,
+   "output_tokens": 5769,
+   "cost_usd": 0.005733
+  },
+  {
+   "recording": "db_unavailable-102",
+   "investigation": "6f6b3501-0394-4dc4-8bd6-340e38a0a045",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "db_unavailable",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "shop-api cannot reach its database, shop-db at 172.29.0.2:6432: every connection attempt is refused. The refusals begin at 13:19:33, and no shop-db connection messages appear in shop-api logs before that. Requests then wait for the connection pool, which gives up after 2 s with PoolTimeout, so POST /orders, GET /products and GET /reports/sales fail with 500s or run about 2 s slow. The storefront 3.4.0 deploy at 13:19:33.267 is almost simultaneous, but storefront only calls shop-api and the errors come from shop-api's own database connection, so the deploy is unlikely to be the cause; it is still worth a check.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:19:39.907930+00:00",
+     "id": "dfededc1e1ec9c56ed77a40a816c62b6",
+     "ref": "L32",
+     "kind": "log",
+     "shows": "shop-api warn: error connecting in 'shop-db', connection to 172.29.0.2 port 6432 refused (13:19:39.907). Same error repeated 11 times from 13:19:33.107.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:20:07.960922+00:00",
+     "id": "9f4901d7f633c6be0dd98e8012689ac5",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api PoolTimeout: couldn't get a connection after 2.00 sec at create_order, still firing at 13:20:07.960. Pool starvation is a symptom of the refused connections.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:20:06.507429+00:00",
+     "id": "78479fa2d8f73970fa7bfdceddb909ee",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "storefront checkout fails: POST /orders on shop-api takes 2006 ms and returns 500 with PoolTimeout, so the failure starts inside shop-api.",
+     "trace_id": "78479fa2d8f73970fa7bfdceddb909ee"
+    },
+    {
+     "at": "2026-12-24T13:19:33.267298+00:00",
+     "id": "f62a4e37a5556ec2ad560f71612cc82d",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.4.0 deployed at 13:19:33.267. Timing matches but the failure is a refused DB connection, not a storefront fault, so it is a weaker suspect.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 16.4,
+   "tool_calls": 9,
+   "tool_errors": 0,
+   "input_tokens": 38265,
+   "output_tokens": 3187,
+   "cost_usd": 0.002849
+  },
+  {
+   "recording": "db_unavailable-101",
+   "investigation": "5a000b1e-c4e4-438a-bb72-c12b5b7de870",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "db_unavailable",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "Starting at about 13:14:58 UTC, shop-api can no longer open connections to its database shop-db at 172.30.0.2:6432; every attempt is refused. Requests that need the database (POST /orders, GET /products, GET /reports/sales) hold their pooled-connection wait for the full 2 s and then fail with PoolTimeout, which produces the 500s, the slow 95th percentile, and the storefront checkout and sales-report failures. Before 13:14:58 the same operations completed in milliseconds, and no deploy or configuration change was announced in the window. The logs show the refused connections but not why the port refuses them, so the database may be down or the address or port may have changed.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:15:30.860252+00:00",
+     "id": "5e71d56b3d94e39d752321be229bb72d",
+     "ref": "L33",
+     "kind": "log",
+     "shows": "Connection refused to shop-db at 172.30.0.2 port 6432 at 13:15:30; the same refusal repeats 18 times from 13:14:58 onward.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:14:58.458470+00:00",
+     "id": "0a15f0916e5f2474a7b95fe8b5f26fbb",
+     "ref": "L50",
+     "kind": "log",
+     "shows": "First refused connection to shop-db at 13:14:58.458, which is the start of the incident.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:35.900967+00:00",
+     "id": "19b9d8d369a24897ea0c29ed50f3bf41",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Latest shop-api exception: PoolTimeout (couldn't get a connection after 2.00 sec) in create_order. Pool waits are the downstream effect of the refused connections.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:34.540621+00:00",
+     "id": "2cf7904a4d98f274a24f956e92c77103",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "A storefront checkout fails: storefront POST to shop-api /orders returns 500 after 2014 ms with PoolTimeout.",
+     "trace_id": "2cf7904a4d98f274a24f956e92c77103"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 20.0,
+   "tool_calls": 9,
+   "tool_errors": 1,
+   "input_tokens": 62597,
+   "output_tokens": 3843,
+   "cost_usd": 0.004007
+  },
+  {
+   "recording": "deadlock-115",
+   "investigation": "b47c82f6-42eb-4a06-9950-791fd3b0f49d",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "shop-api's POST /orders and shop-worker's Restock job both run UPDATE inventory SET stock = stock - ... on the same SKUs, and they take those row locks in different orders. Postgres detects the cycles and aborts one side with DeadlockDetected, so the 11 shop-api exceptions and 3 shop-worker \"Restock failed\" errors appear between 13:15:19 and 13:15:55. Checkout requests fail with HTTP 500 after about 1.1 s, and storefront check-out fails with them. The first deadlock in the window is at 13:15:19; nothing earlier in the 30-minute window shows deadlocks, and no changes were announced.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:15:19.093303+00:00",
+     "id": "ad43ea709f731d588da4eecf437d7a8d",
+     "ref": "L11",
+     "kind": "log",
+     "shows": "First shop-api DeadlockDetected at 13:15:19.093: process 54 and process 46 each wait for a ShareLock on the other's transaction (4704/4705), in the shop-api telemetry.py query path.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:54.348720+00:00",
+     "id": "68453401dd7e60f842c9bd836d58718d",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Storefront check-out to shop-api POST /orders returns 500 after 1.1 s. The inner UPDATE shop (UPDATE inventory SET stock = stock - %s WHERE sku = %s) spends 1004 ms before failing with DeadlockDetected.",
+     "trace_id": "68453401dd7e60f842c9bd836d58718d"
+    },
+    {
+     "at": "2026-12-24T13:15:55.497247+00:00",
+     "id": "6641bb23fcdd1ff30bf4b1dd1167e268",
+     "ref": "L12",
+     "kind": "log",
+     "shows": "shop-worker Restock failed with a DeadlockDetected on the same kind of inventory lock cycle (processes 45 and 90), so the worker is the other side of the deadlock.",
+     "trace_id": "c1183b727173ff7675ea5ddf8a13b1ae"
+    },
+    {
+     "at": "2026-12-24T13:15:20.398018+00:00",
+     "id": "8195cc8c1312c6b6071f74c08382ec76",
+     "ref": "L14",
+     "kind": "log",
+     "shows": "shop-worker Restock deadlock at 13:15:20.398, starting at the same moment as the shop-api failures.",
+     "trace_id": "11f494e8d66f20e7188d32d364c35336"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 12.7,
+   "tool_calls": 6,
+   "tool_errors": 1,
+   "input_tokens": 28987,
+   "output_tokens": 2074,
+   "cost_usd": 0.001846
+  },
+  {
+   "recording": "deadlock-116",
+   "investigation": "450e134d-5418-42ec-acf9-042f7600c51a",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "deadlock",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "shop-api and shop-worker are deadlocking on rows in the inventory table. The worker's restock job updates inventory one SKU at a time inside a transaction, and it takes row locks in an order that conflicts with the locks shop-api's transactions take. Postgres aborts one side each time, so shop-api logged about 18 DeadlockDetected exceptions and shop-worker logged 4 failed restocks between 13:04:50 and 13:05:24. No deadlocks appear before about 13:04:50. The storefront 3.6.0 deploy at 13:04:34 happened shortly before, but its telemetry shows no inventory access, so I could not link it to the lock conflict.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:04:48.796394+00:00",
+     "id": "f2202fb3e793bbb8f0b0289d365b8e32",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "shop-worker restock span runs UPDATE inventory SET stock = stock + 5 WHERE sku = ... one row at a time, with individual statements taking up to 1.8 s, then fails with DeadlockDetected. Process 102 waits on process 152 while 152 waits on 102.",
+     "trace_id": "f2202fb3e793bbb8f0b0289d365b8e32"
+    },
+    {
+     "at": "2026-12-24T13:04:52.010271+00:00",
+     "id": "88119b03d1cc5129bef57cb9089809e3",
+     "ref": "L21",
+     "kind": "log",
+     "shows": "shop-worker 'Restock failed' with the DeadlockDetected error at 13:04:52, the first failure of this kind in the window.",
+     "trace_id": "f2202fb3e793bbb8f0b0289d365b8e32"
+    },
+    {
+     "at": "2026-12-24T13:04:51.011753+00:00",
+     "id": "b91f538291f3f1b35a7e32fc3413f897",
+     "ref": "L14",
+     "kind": "log",
+     "shows": "First shop-api DeadlockDetected at 13:04:51 (the first logged), with 17 more up to 13:05:23 on the same inventory tuples, so the conflict is between shop-api and the restock job.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:04:34.996732+00:00",
+     "id": "9c2fd49628287dab213a26eec59d1994",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.6.0 deployed at 13:04:34. This is the only change in the window, about 15 s before the first deadlock. It is a timing suspect only, since storefront's logs show no inventory writes.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 17.5,
+   "tool_calls": 10,
+   "tool_errors": 2,
+   "input_tokens": 46120,
+   "output_tokens": 3100,
+   "cost_usd": 0.002771
+  },
+  {
+   "recording": "dependency_errors-107",
+   "investigation": "d1d30813-7ad5-4378-8951-48d5496b4eae",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "The payments service started returning HTTP 503 on POST /charges at about 13:07:59 UTC, and about a third of calls now fail (0% before, 34% in the last ~2 minutes). shop-api calls payments, retries, and then fails its POST /orders with 502, which storefront shows as failed checkouts. Payments itself emits no logs and its spans have no child spans, so the telemetry does not show why it returns 503. No deploys or config changes were announced in the window.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:42.473890+00:00",
+     "id": "c0e5140c9ce8522a1f003bdbae394d74",
+     "ref": "T2",
+     "kind": "trace",
+     "shows": "Failed checkout: storefront POST 502 \u2192 shop-api POST /orders 502 \u2192 two shop-api POST /charges calls to payments, each returning 503 from payments' POST /charges (S7, S9).",
+     "trace_id": "c0e5140c9ce8522a1f003bdbae394d74"
+    },
+    {
+     "at": "2026-12-24T13:09:42.822222+00:00",
+     "id": "026a06880b6d169249ffb6fca13b7661",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Same path: payments POST /charges (S16) returns 503, shop-api retries (S18) and gets 201 on the second attempt, so the order succeeds. Shows the failure is intermittent.",
+     "trace_id": "026a06880b6d169249ffb6fca13b7661"
+    },
+    {
+     "at": "2026-12-24T13:09:42.878758+00:00",
+     "id": "da047cc56fdef730b54b43c15039ecad",
+     "ref": "L2",
+     "kind": "log",
+     "shows": "shop-api 'Payment failed' error at 13:09:42.878, after repeated 'Payment attempt failed, retrying' warnings starting 13:07:59.866, the same time payments' latency and error rate changed.",
+     "trace_id": "c0e5140c9ce8522a1f003bdbae394d74"
+    },
+    {
+     "at": "2026-12-24T13:09:42.532526+00:00",
+     "id": "a59317ab9afd5508",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments POST /charges span at 13:09:42.532 lasting 89 ms with error.type=503, a fast self-inflicted refusal rather than a timeout.",
+     "trace_id": "c0e5140c9ce8522a1f003bdbae394d74"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 21.7,
+   "tool_calls": 13,
+   "tool_errors": 0,
+   "input_tokens": 52443,
+   "output_tokens": 3360,
+   "cost_usd": 0.002956
+  },
+  {
+   "recording": "dependency_errors-108",
+   "investigation": "f95a3799-0285-4013-b5f8-1a7515abcccc",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "dependency_errors",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "The payments service is answering POST /charges with HTTP 503 for roughly half of requests, starting around 13:09:05. shop-api (version 1.4.0, unchanged) forwards these as \"Payment attempt failed, retrying\" and then \"Payment failed\", so POST /orders returns 502 and storefront checkouts fail. The failing payments spans have no child spans and payments emits no logs at all, so the 503 is returned by payments itself, not by a database or other downstream call. The failures begin within seconds of the storefront 3.4.0 deploy at 13:09:05.584; storefront does not call payments directly, so I treat the deploy as a coincidence to check rather than the cause.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:46.274951+00:00",
+     "id": "2c0b1fe770683c6a996bd3a0d7c7e092",
+     "ref": "T3",
+     "kind": "trace",
+     "shows": "Checkout trace: storefront POST gets 502 from shop-api POST /orders, which got 503 from shop-api's POST to payments; the payments /charges server span returns 503 in 75 ms.",
+     "trace_id": "2c0b1fe770683c6a996bd3a0d7c7e092"
+    },
+    {
+     "at": "2026-12-24T13:09:46.321749+00:00",
+     "id": "42c13b0d5037d26d",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments POST /charges server span with status 503 and no child spans, nested under shop-api's failed call.",
+     "trace_id": "2c0b1fe770683c6a996bd3a0d7c7e092"
+    },
+    {
+     "at": "2026-12-24T13:09:05.584769+00:00",
+     "id": "0d2f137b61db3eebf68dbaf802488a92",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.4.0 deployed at 13:09:05.584, the same moment failures began; timing only, no evidence it affects payments.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 30.0,
+   "tool_calls": 16,
+   "tool_errors": 1,
+   "input_tokens": 78206,
+   "output_tokens": 5336,
+   "cost_usd": 0.004592
+  },
+  {
+   "recording": "dependency_slow-105",
+   "investigation": "0ef65ecf-0d38-4d4a-a553-617d610ab791",
+   "status": "inconclusive",
+   "reason": null,
+   "confidence": "low",
+   "category": "inconclusive",
+   "correct": false,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "The slowness starts in payments, not shop-api. Payments POST /charges went from a p95 of about 120 ms to about 8.6 s at 13:19:05, and its median is now about 7 s. shop-api's POST /orders waits on that call with a ReadTimeout at about 5 s, returns 502 to storefront, and fails 96 of 335 requests in the last minute. Payments emits no logs and its /charges spans have no child spans, so the telemetry does not show what inside payments (or a downstream it calls) is slow. No deploys or config changes were announced in the window.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:20:45.820514+00:00",
+     "id": "7b5ece54cbce5871",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments POST /charges server span takes 5620 ms and returns 201 while shop-api's client call to it hits a ReadTimeout at about 5 s, so the delay is in payments.",
+     "trace_id": "2b8040a7256818ce845cfc9f289278ad"
+    },
+    {
+     "at": "2026-12-24T13:20:45.809726+00:00",
+     "id": "2b8040a7256818ce845cfc9f289278ad",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Full failing checkout: storefront gets 502 from shop-api POST /orders, which waited 5 s on the payments call, with the local DB steps taking about 1 ms each.",
+     "trace_id": "2b8040a7256818ce845cfc9f289278ad"
+    },
+    {
+     "at": "2026-12-24T13:20:46.615757+00:00",
+     "id": "47f0c1ded66c14c7f253cdb92c6633f8",
+     "ref": "T5",
+     "kind": "trace",
+     "shows": "A successful checkout in the same period: payments /charges took 4921 ms, then the order was written and the worker finished the confirmation job, so the slowness is in payments.",
+     "trace_id": "47f0c1ded66c14c7f253cdb92c6633f8"
+    },
+    {
+     "at": "2026-12-24T13:20:50.824881+00:00",
+     "id": "412ad802cb4b5adfe9338d2b191b21cb",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "shop-api logs 'Payment failed' repeatedly from 13:20:15 onward, 108 times in this window, plus earlier retry warnings starting at 13:19:05.",
+     "trace_id": "2b8040a7256818ce845cfc9f289278ad"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 29.0,
+   "tool_calls": 18,
+   "tool_errors": 0,
+   "input_tokens": 73039,
+   "output_tokens": 4926,
+   "cost_usd": 0.00419
+  },
+  {
+   "recording": "dependency_slow-106",
+   "investigation": "8530754a-bb9e-4108-960b-38267f11c69e",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "dependency_slow",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 0,
+    "unrelated": 1
+   },
+   "summary": "The payments service's POST /charges became very slow starting at about 13:15:04, when its p95 rose from about 119 ms to about 8.8 s. shop-api calls payments during checkout, so its /orders requests hit client timeouts (ReadTimeout after 5 s) and some payments calls returned 503, which surfaced as 502s and failed checkouts in storefront. The payments spans have no child spans and payments emits no logs, so the time is spent inside payments and I could not see why. The storefront 3.9.0 deploy at 13:15:03 lines up with the onset to the second, but no trace or log links it to the payments slowdown, so it is a suspect, not a confirmed cause.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:15:29.787847+00:00",
+     "id": "54a210a6bee9aec4b32eb346d227690c",
+     "ref": "T5",
+     "kind": "trace",
+     "shows": "Checkout trace: shop-api POST to payments hit a ReadTimeout at 5 s, while payments /charges itself took 7.9 s (S9) and another call got a 503 from payments after 3.9 s (S7). The failure is in the payments hop.",
+     "trace_id": "54a210a6bee9aec4b32eb346d227690c"
+    },
+    {
+     "at": "2026-12-24T13:15:29.800277+00:00",
+     "id": "1a8639da24266d48",
+     "ref": "S7",
+     "kind": "span",
+     "shows": "payments POST /charges returned 503 after 3.9 s with no child spans, so the error and the delay come from inside payments.",
+     "trace_id": "54a210a6bee9aec4b32eb346d227690c"
+    },
+    {
+     "at": "2026-12-24T13:15:03.131192+00:00",
+     "id": "0f9ed1b3017a85c14f53d14a4f7483f7",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.9.0 deployed at 13:15:03.131, the same second the payments slowdown began. Timing only, no mechanism shown.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:15:39.870191+00:00",
+     "id": "ece31d646624740bda73951ee9fa1bfb",
+     "ref": "T6",
+     "kind": "trace",
+     "shows": "Healthy checkout from after the onset: payments /charges took 3.5 s here, so slowness was already present at this point.",
+     "trace_id": "ece31d646624740bda73951ee9fa1bfb"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 25.6,
+   "tool_calls": 14,
+   "tool_errors": 0,
+   "input_tokens": 46101,
+   "output_tokens": 4728,
+   "cost_usd": 0.003655
+  },
+  {
+   "recording": "poison_message-113",
+   "investigation": "9dcfad49-fd7c-41f7-8625-e95a2c9de513",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "poison_message",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 0,
+    "unrelated": 0
+   },
+   "summary": "A single queued job (id 2342, a send-confirmation job) is missing the 'email' field that shop-worker's send_confirmation handler reads at worker.py:34, so it raises KeyError: 'email' every time it runs. The worker puts the job back on the queue after each failure, so it is retried over and over (attempt 37 by 13:20:27), and those 37 exceptions in about two minutes are all from this one job. Changes and other services show nothing new in this window, and the failing spans are all 4-15 ms, so the job fails immediately rather than being slow.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:20:27.981261+00:00",
+     "id": "7b936b7a2c3f563d478681c1cde5d846",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Trace of the newest failure: send confirmation for job 2342 (attempt 37) fails with KeyError: 'email' at worker.py:34 in 5 ms.",
+     "trace_id": "7b936b7a2c3f563d478681c1cde5d846"
+    },
+    {
+     "at": "2026-12-24T13:20:27.983559+00:00",
+     "id": "4461770ce8aa42028bb0dd18b4570edd",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Log 'Job 2342 failed on attempt 37, will retry' with the KeyError: email, raised at worker.py:34 in send_confirmation.",
+     "trace_id": "7b936b7a2c3f563d478681c1cde5d846"
+    },
+    {
+     "at": "2026-12-24T13:20:19.907318+00:00",
+     "id": "344a76b180c1e0af052d9cdb095a0167",
+     "ref": "L10",
+     "kind": "log",
+     "shows": "Earlier attempt 29 of the same job 2342 fails with the same KeyError, showing the failure repeats unchanged on each retry.",
+     "trace_id": "5cc7c9acb66e2f4905da977284277728"
+    },
+    {
+     "at": "2026-12-24T13:20:18.840400+00:00",
+     "id": "4f800476f3635d4fdb46d3af4b9aff7c",
+     "ref": "T10",
+     "kind": "trace",
+     "shows": "Attempt 28 of job 2342 fails the same way, so the failure is deterministic, not transient.",
+     "trace_id": "4f800476f3635d4fdb46d3af4b9aff7c"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 11.6,
+   "tool_calls": 7,
+   "tool_errors": 0,
+   "input_tokens": 22602,
+   "output_tokens": 1884,
+   "cost_usd": 0.001522
+  },
+  {
+   "recording": "poison_message-114",
+   "investigation": "2574036a-6147-45e9-9de3-fd2ad291cafd",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "high",
+   "category": "poison_message",
+   "correct": true,
+   "evidence": {
+    "tied": 2,
+    "contrast": 1,
+    "unrelated": 1
+   },
+   "summary": "Job 2183 in shop-worker is a poison message: its payload has no 'email' field, so send_confirmation fails with KeyError at worker.py:34 on every attempt. The worker retries it again and again (35 attempts between 13:17:37 and 13:18:11), which produces the burst of exceptions. The failure is deterministic and repeats on every retry, so it cannot succeed as is. The storefront 3.5.0 deploy at 13:17:37.676 came about 100 ms after the first failure, so it is not the trigger, but the bad payload may have come from the storefront side and should be checked.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:18:11.968104+00:00",
+     "id": "c59158b66843272b8f07789700314a83",
+     "ref": "L1",
+     "kind": "log",
+     "shows": "Latest failure: Job 2183 failed on attempt 35, will retry, KeyError: email at worker.py:34 in send_confirmation.",
+     "trace_id": "d2067ce2efc94222c94b2dba2b0e5054"
+    },
+    {
+     "at": "2026-12-24T13:17:37.564761+00:00",
+     "id": "ac83832508f202ec53174ffe0eeb806c",
+     "ref": "L35",
+     "kind": "log",
+     "shows": "First failure: Job 2183 attempt 1 at 13:17:37.564 with the same KeyError, so the failure started before the storefront deploy.",
+     "trace_id": "a6a475d4030176b7890ebf2700611883"
+    },
+    {
+     "at": "2026-12-24T13:17:37.562908+00:00",
+     "id": "a6a475d4030176b7890ebf2700611883",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Trace of attempt 1: send confirmation consumer span errors with KeyError 'email' [job.id=2183, job.attempt=1] in 5 ms.",
+     "trace_id": "a6a475d4030176b7890ebf2700611883"
+    },
+    {
+     "at": "2026-12-24T13:17:37.676862+00:00",
+     "id": "a04e0f293f950e815790a1730cf110f9",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.5.0 deploy at 13:17:37.676, just after the first failure, so it is a timing coincidence and not shown to be the cause.",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 11.5,
+   "tool_calls": 7,
+   "tool_errors": 0,
+   "input_tokens": 28251,
+   "output_tokens": 2123,
+   "cost_usd": 0.001845
+  },
+  {
+   "recording": "worker_crash-120",
+   "investigation": "7685142d-d231-478d-9ca3-8fbd0fc65319",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 3,
+    "contrast": 1,
+    "unrelated": 1
+   },
+   "summary": "shop-worker is restarting over and over: its \"Worker started\" log line appears six times between 13:08:52 and 13:09:36, while the memory it reports climbs from about 55-84 MB to 208-234 MB just before each restart. Each restart stops job processing, so queued background jobs (send confirmation, restock) wait and start late. The restarts began at about 13:08:52, right after the storefront 3.5.0 deploy at 13:08:45; the deploy is only a timing coincidence so far, since storefront shows no errors, and I did not find the memory cause or a link to the deploy. No error logs or failed spans appear in shop-worker, which fits a process being killed rather than failing a request.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:08:46.889323+00:00",
+     "id": "034758027b31fd84228703a648ef8bb0",
+     "ref": "L14",
+     "kind": "log",
+     "shows": "shop-worker 'Worker alive, using 234 MB' at 13:08:46.9, the memory peak just before the restart cycle begins",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:52.081680+00:00",
+     "id": "2cc6cae35d911edaccb883eb9d03d007",
+     "ref": "L6",
+     "kind": "log",
+     "shows": "'Worker started' at 13:08:52.081, the first of six restarts within about 45 seconds (13:08:52, 13:08:59, 13:09:07, 13:09:13, 13:09:23, 13:09:36)",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:01.142797+00:00",
+     "id": "d8cd8687f5f98e993d43026a3787fe27",
+     "ref": "L11",
+     "kind": "log",
+     "shows": "'Worker alive, using 208 MB' at 13:09:01, before the restart at 13:09:07; after each restart memory starts again near 55 MB",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:08:44.590814+00:00",
+     "id": "3b05181a11d412b34497bd35476e12c5",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "The last restock trace ran at 13:08:44.59 with no failed spans; no restock traces occur after the restarts begin, so the worker is not completing jobs",
+     "trace_id": "3b05181a11d412b34497bd35476e12c5"
+    },
+    {
+     "at": "2026-12-24T13:08:45.122113+00:00",
+     "id": "85a2eac3c819383347a3930a9c8014ef",
+     "ref": "C1",
+     "kind": "change",
+     "shows": "storefront 3.5.0 deployed at 13:08:45, a few seconds before the first restart; timing only, not confirmed as the cause",
+     "trace_id": null
+    }
+   ],
+   "saw_message": false,
+   "seconds": 20.7,
+   "tool_calls": 15,
+   "tool_errors": 1,
+   "input_tokens": 53348,
+   "output_tokens": 4093,
+   "cost_usd": 0.003405
+  },
+  {
+   "recording": "worker_crash-119",
+   "investigation": "39571f12-1987-4582-b364-5c18e2f58490",
+   "status": "diagnosed",
+   "reason": null,
+   "confidence": "medium",
+   "category": "worker_crash",
+   "correct": true,
+   "evidence": {
+    "tied": 4,
+    "contrast": 1,
+    "unrelated": 0
+   },
+   "summary": "shop-worker restarts repeatedly: the logs show \"Worker started\" four times between 13:09:24 and 13:09:55, and each restart resets memory from about 200 MB to about 55 MB, so memory grows until the process dies and restarts. While it is down or restarting, queued jobs wait; for example, the confirmation job for order 407 was enqueued at 13:09:25.5 and only consumed at 13:09:56.8, about 31 s late. The restock job also holds the single consumer for roughly 770 ms, with about 150 ms gaps between its statements that the traces don't explain. Payments 503s (about 1% to 2% of charges, with retries succeeding) are a separate side issue and do not explain the worker lag. No crash or OOM message was found, so the restart cause is inferred from the restart log and the memory pattern. No changes were announced in the window.",
+   "cited": [
+    {
+     "at": "2026-12-24T13:09:24.398223+00:00",
+     "id": "8d88f1bd51815a78d5d32136e2f0f1ba",
+     "ref": "L16",
+     "kind": "log",
+     "shows": "'Worker started' at 13:09:24.398, followed by 'Worker started' at 13:09:34.968, 13:09:43.755 and 13:09:55.598, about every 10 seconds.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:24.407861+00:00",
+     "id": "bf0a428b57bfb2a003ca5c3d54ac8e65",
+     "ref": "L21",
+     "kind": "log",
+     "shows": "Memory just after a restart: 'Worker alive, using 54 MB' at 13:09:24.407, the same baseline after each restart (55 MB at 13:09:35, 13:09:43, 13:09:55).",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:16.605090+00:00",
+     "id": "2ea4dc281eeae4d0db26bcdda0578383",
+     "ref": "L22",
+     "kind": "log",
+     "shows": "Memory climbing before the restart: 84 MB, then 184 MB at 13:09:16.6, then 208 MB at 13:09:45.8, the peak before each reset.",
+     "trace_id": null
+    },
+    {
+     "at": "2026-12-24T13:09:25.440932+00:00",
+     "id": "6ec39cc63a030c854ea0dbd1f5a9d7b3",
+     "ref": "T1",
+     "kind": "trace",
+     "shows": "Job lateness: the confirmation job was inserted at 13:09:25.518 by shop-api and picked up by shop-worker at 13:09:56.768 (job.id=407), about 31 s late.",
+     "trace_id": "6ec39cc63a030c854ea0dbd1f5a9d7b3"
+    },
+    {
+     "at": "2026-12-24T13:09:13.976406+00:00",
+     "id": "dd8a0538d2c3d0a3155d38f9530ab688",
+     "ref": "T21",
+     "kind": "trace",
+     "shows": "A restock job takes 768 ms with 7 spans; the five 1 ms UPDATEs are spaced about 152 ms apart, so most of the time is unaccounted for inside the worker.",
+     "trace_id": "dd8a0538d2c3d0a3155d38f9530ab688"
+    }
+   ],
+   "saw_message": false,
+   "seconds": 40.2,
+   "tool_calls": 20,
+   "tool_errors": 1,
+   "input_tokens": 108024,
+   "output_tokens": 7305,
+   "cost_usd": 0.006172
+  }
+ ]
+}
