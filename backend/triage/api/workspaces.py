@@ -220,6 +220,23 @@ async def revoke_invite(invite_id: UUID, m: CurrentMember, conn: Db):
 
 
 # The token travels in the body, not the path, so it doesn't end up in access logs.
+@router.post("/invites/preview")
+async def preview_invite(body: InviteAcceptance, user: CurrentUser, conn: Db):
+    """What accepting would do. Holding the token is what lets someone see it."""
+    invite = await (
+        await conn.execute(
+            "SELECT w.name AS workspace, i.role::text AS role, u.name AS invited_by FROM invites i"
+            " JOIN workspaces w ON w.id = i.workspace_id JOIN users u ON u.id = i.created_by"
+            " WHERE i.token_hash = %s AND i.accepted_at IS NULL AND i.revoked_at IS NULL"
+            " AND i.expires_at > now()",
+            [token_hash(body.token)],
+        )
+    ).fetchone()
+    if invite is None:
+        raise ApiError(404, "invite_invalid", "This invite link is invalid, used or expired")
+    return invite
+
+
 @router.post("/invites/accept")
 async def accept_invite(body: InviteAcceptance, user: CurrentUser, conn: Db):
     invite = await (

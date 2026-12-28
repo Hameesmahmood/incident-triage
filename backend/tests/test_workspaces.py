@@ -116,3 +116,16 @@ async def test_two_owners_cannot_demote_each_other_at_once(signed_up):
     assert sorted(r.status_code for r in results) == [200, 409]
     roles = [m["role"] for m in (await owner.get(f"/api/workspaces/{ws}/members")).json()]
     assert roles.count("owner") == 1
+
+
+async def test_an_invite_says_what_it_is_for_before_it_is_accepted(signed_up):
+    owner, guest = await signed_up(), await signed_up()
+    ws = (await owner.post("/api/workspaces", json={"name": "Payments team"})).json()["id"]
+    invite = (await owner.post(f"/api/workspaces/{ws}/invites", json={"role": "viewer"})).json()
+    r = await guest.post("/api/invites/preview", json={"token": invite["token"]})
+    inviter = (await owner.get("/api/me")).json()["user"]["name"]
+    assert r.json() == {"workspace": "Payments team", "role": "viewer", "invited_by": inviter}
+    # Looking doesn't use it up.
+    assert (await guest.post("/api/invites/accept", json={"token": invite["token"]})).status_code == 200
+    r = await guest.post("/api/invites/preview", json={"token": invite["token"]})
+    assert (r.status_code, r.json()["error"]["type"]) == (404, "invite_invalid")
