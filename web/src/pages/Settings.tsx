@@ -76,6 +76,7 @@ function General({ now, admin }: { now: Workspace; admin: boolean }) {
             </span>
           </label>
         </fieldset>
+        {!admin && <p className="quiet">Only admins and owners can change these.</p>}
         <ErrorNote error={save.error} />
         {admin && (
           <div className="actions">
