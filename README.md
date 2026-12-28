@@ -15,20 +15,15 @@ docker compose up -d --build           # the API on :8000, the worker, and the s
 cd web && npm install && npm run dev   # the web app, proxying /api to :8000
 ```
 
-The demo account is `demo@example.com` with the password `local demo only`. To cause a failure in the
-shop, list the ten kinds and start one:
+Open http://localhost:5173 and sign in as `demo@example.com` with the password `local demo only`. In the
+**Lab**, pick one of ten failures and break the shop. An incident opens, usually within a minute or two,
+and its page shows every service's requests around it, the investigation step by step, and the logs and
+traces each finding rests on. When you know the cause, say whether the agent was right: **Accuracy** keeps
+count, next to how the agent and a set of plain rules did on recorded failures.
 
-```sh
-curl -H "Authorization: Bearer local-control-token" localhost:8100/faults
-curl -H "Authorization: Bearer local-control-token" -H "Content-Type: application/json" \
-     -d '{"category": "deadlock"}' localhost:8100/faults
-curl -H "Authorization: Bearer local-control-token" -X DELETE localhost:8100/faults/active
-```
-
-The worker opens an incident within about a minute. It investigates by itself only in workspaces with
-`auto_investigate` turned on (`PATCH /api/workspaces/{id}`), because each investigation costs money; the
-workspace's `ai_daily_cap_usd` ($2.00 to start with) limits the total per day. Otherwise start one with
-`POST /api/workspaces/{id}/incidents/{id}/investigations`.
+Investigations start by hand, because each one costs a few cents. In **Settings** a workspace can turn on
+automatic ones, and set the most to spend in a day ($2.00 to start with). Settings also has members,
+invite links, and tokens for sending telemetry from your own services over OpenTelemetry.
 
 `python3 shop/check_faults.py` runs all ten in turn and checks that their symptoms reach the app, that
 the shop recovers, and that nothing in the telemetry names the answer.
@@ -39,4 +34,5 @@ Backend tests need Docker (they start Postgres with Testcontainers):
 
 ```sh
 cd backend && python3.13 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/pytest
+cd web && npm test
 ```
