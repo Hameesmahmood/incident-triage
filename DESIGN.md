@@ -312,7 +312,7 @@ word "Failed" and a `--bad` name.
 - **Do** use the variables above, and add any new one with `light-dark()`.
 - **Do** take service inks from `usePens` and print the service's name.
 - **Do** format times with the UTC helpers in `web/src/words.ts`.
-- **Do** keep buttons, selects and inputs at 2.25rem or more, 2.75rem on touch screens.
+- **Do** keep buttons, selects and inputs at 2.25rem or more, and those, tabs and the back link at 2.75rem on touch screens.
 - **Do** check new pages at 68rem and 52rem, in light and dark.
 - **Do** show telemetry as plain text.
 
