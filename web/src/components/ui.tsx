@@ -1,0 +1,99 @@
+import type { ReactNode } from 'react'
+import { ApiError } from '../api'
+import type { Severity, Status } from '../types'
+
+// Drawn on a 20-unit grid with one stroke width.
+const ICONS = {
+  incidents: 'M2 10h3l2-6 3.5 12L13 7l1.5 3H18',
+  lab: 'M8 2.5h4M9 2.5v5L4 15.5a1.4 1.4 0 0 0 1.2 2h9.6a1.4 1.4 0 0 0 1.2-2L11 7.5v-5M6.3 12h7.4',
+  accuracy: 'M3 3v14h14M7 13l3-4 2.5 2.5L17 6',
+  settings: 'M3 6h7M14 6h3M3 14h3M10 14h7M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4M8 12a2 2 0 1 1 0 4 2 2 0 0 1 0-4',
+  open: 'M8 4l6 6-6 6',
+  back: 'M12 4l-6 6 6 6',
+  check: 'M4 10.5l4 4 8-9',
+  cross: 'M5 5l10 10M15 5L5 15',
+  copy: 'M7 7h9v9H7zM4 13V4h9',
+  search: 'M9 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11M13 13l4 4',
+}
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="icon" viewBox="0 0 20 20" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  )
+}
+
+/** Severity by shape as well as colour: one, two or three strokes. */
+export function SeverityMark({ severity }: { severity: Severity }) {
+  const strokes = { minor: 1, major: 2, critical: 3 }[severity]
+  return (
+    <span className={`severity ${severity}`}>
+      <svg viewBox="0 0 14 14" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <path key={i} d={`M${2.5 + i * 4.5} ${i < strokes ? 1.5 : 10}V12.5`} className={i < strokes ? 'on' : ''} />
+        ))}
+      </svg>
+      {{ minor: 'Minor', major: 'Major', critical: 'Critical' }[severity]}
+    </span>
+  )
+}
+
+export function StatusMark({ status }: { status: Status }) {
+  return (
+    <span className={`status ${status}`}>
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <circle cx="6" cy="6" r="4.5" />
+        {status === 'acknowledged' && <path className="fill" d="M6 1.5a4.5 4.5 0 0 1 0 9z" />}
+        {status === 'resolved' && <path d="M3.8 6.2l1.6 1.6 2.9-3.4" />}
+      </svg>
+      {{ open: 'Open', acknowledged: 'Acknowledged', resolved: 'Resolved' }[status]}
+    </span>
+  )
+}
+
+const errorText = (e: unknown) =>
+  e instanceof ApiError ? e.message : 'The app can’t be reached. Check your connection and try again.'
+
+/** Something didn't load or didn't save, what to do about it, and nothing when all is well. */
+export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void }) {
+  if (!error) return null
+  return (
+    <p className="error-note" role="alert">
+      {errorText(error)}
+      {retry && (
+        <button type="button" className="link" onClick={retry}>
+          Try again
+        </button>
+      )}
+    </p>
+  )
+}
+
+export function Loading({ rows = 4, label }: { rows?: number; label: string }) {
+  return (
+    <div className="loading" role="status" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <span key={i} />
+      ))}
+    </div>
+  )
+}
+
+export function Empty({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="empty">
+      <h2>{title}</h2>
+      {children}
+    </div>
+  )
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      {children}
+      {hint && <small>{hint}</small>}
+    </label>
+  )
+}
