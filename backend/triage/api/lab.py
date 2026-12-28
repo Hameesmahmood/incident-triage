@@ -2,7 +2,7 @@
 nothing the agent can read says that a failure was arranged."""
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from fastapi import APIRouter, Request
@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from triage.api.incidents import Category
 from triage.auth import CurrentMember, Db, Member, audit, require_listed, token_hash
+from triage.detector import SAME_INCIDENT
 from triage.errors import ApiError
 
 router = APIRouter(prefix="/api/workspaces/{ws}/lab")
@@ -64,9 +65,10 @@ async def _require_lab(request: Request, m: Member, conn: Db) -> None:
 
 @router.get("/injections")
 async def list_injections(request: Request, m: CurrentMember, conn: Db):
-    """The shop's latest failures, newest first, each with the incident it led to."""
+    """The shop's latest failures, newest first, each with the incident it led to, and the open incident
+    that a new failure would join instead of opening its own."""
     if not await _is_shops_workspace(request, m, conn):
-        return {"available": False, "injections": []}
+        return {"available": False, "injections": [], "joins": None}
     faults = (await _control(request, "GET", "/faults")).json()["faults"]
     injections, next_start = [], None
     for f in faults:
@@ -85,7 +87,12 @@ async def list_injections(request: Request, m: CurrentMember, conn: Db):
             | {"with_release": "release" in f["extras"], "incident": await incident.fetchone()}
         )
         next_start = started
-    return {"available": True, "injections": injections}
+    joins = await conn.execute(
+        "SELECT id, title FROM incidents WHERE workspace_id = %s AND status <> 'resolved'"
+        " AND last_signal_at > %s ORDER BY opened_at DESC LIMIT 1",
+        [m.workspace_id, datetime.now(UTC) - SAME_INCIDENT],
+    )
+    return {"available": True, "injections": injections, "joins": await joins.fetchone()}
 
 
 @router.post("/injections", status_code=201)

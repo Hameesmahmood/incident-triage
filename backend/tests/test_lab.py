@@ -37,7 +37,7 @@ async def connected(app, shop, database_url, monkeypatch):
 async def test_a_failure_is_started_seen_and_stopped(app, connected, signed_up):
     path = f"{connected.ws}/lab/injections"
     before = (await connected.get(path)).json()
-    assert before == {"available": True, "injections": []}
+    assert before == {"available": True, "injections": [], "joins": None}
     responder = await join(connected, signed_up, "responder")
     r = await responder.post(path, json={"category": "deadlock", "with_release": True})
     assert r.status_code == 201, r.text
@@ -60,11 +60,25 @@ async def test_a_failure_is_started_seen_and_stopped(app, connected, signed_up):
     assert seen["ended_at"]
 
 
+async def test_an_open_incident_that_would_take_in_the_next_failure(app, connected):
+    now = datetime.now(UTC)
+    t = Telemetry()
+    for i in range(20):
+        t.span(now - timedelta(milliseconds=i + 1), ms=0, error="500")
+    await t.send(connected)
+    await detect_all(app.state.pool, now)
+    path = f"{connected.ws}/lab/injections"
+    [incident] = (await connected.get(f"{connected.ws}/incidents")).json()["incidents"]
+    assert (await connected.get(path)).json()["joins"] == {"id": incident["id"], "title": incident["title"]}
+    await connected.patch(f"{connected.ws}/incidents/{incident['id']}", json={"status": "resolved"})
+    assert (await connected.get(path)).json()["joins"] is None
+
+
 async def test_only_the_shops_own_workspace_has_a_lab(app, connected, signed_up):
     other = await signed_up()
     ws = f"/api/workspaces/{(await other.post('/api/workspaces', json={'name': 'Other'})).json()['id']}"
     r = await other.get(f"{ws}/lab/injections")
-    assert r.json() == {"available": False, "injections": []}
+    assert r.json()["available"] is False
     r = await other.post(f"{ws}/lab/injections", json={"category": "deadlock"})
     assert (r.status_code, r.json()["error"]["type"]) == (409, "no_lab")
     assert (await other.delete(f"{ws}/lab/injections/active")).status_code == 409
