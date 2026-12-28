@@ -52,15 +52,16 @@ export function useRun(ws: string, id: string | undefined) {
 export const useServices = (ws: string) =>
   useQuery({
     queryKey: ['services', ws],
-    queryFn: () => api<{ name: string; last_seen: string }[]>(`/workspaces/${ws}/services`),
+    queryFn: () => api<{ name: string; first_seen: string; last_seen: string }[]>(`/workspaces/${ws}/services`),
     staleTime: 60_000,
   })
 
-/** Each service keeps one ink wherever it is drawn. Past the fourth they share a neutral one; all are labelled. */
+/** Each service keeps one ink wherever it is drawn, by the order they first reported in, so a new one recolours
+ * nothing. Past the fourth they share a neutral one; all are labelled. */
 export function usePens(ws: string) {
-  const names = useServices(ws).data?.map((s) => s.name) ?? []
+  const services = [...(useServices(ws).data ?? [])].sort((a, b) => a.first_seen.localeCompare(b.first_seen) || a.name.localeCompare(b.name))
   return (service: string) => {
-    const i = names.indexOf(service)
+    const i = services.findIndex((s) => s.name === service)
     return i >= 0 && i < 4 ? `pen-${i}` : 'pen-rest'
   }
 }

@@ -16,7 +16,7 @@ cd web && npm install && npm run dev   # the web app, proxying /api to :8000
 ```
 
 Open http://localhost:5173 and sign in as `demo@example.com` with the password `local demo only`. In the
-**Lab**, pick one of ten failures and break the shop. An incident opens, usually within a minute or two,
+**Lab**, pick one of ten failures and break the shop. An incident opens, usually within half a minute,
 and its page shows every service's requests around it, the investigation step by step, and the logs and
 traces each finding rests on. When you know the cause, say whether the agent was right: **Accuracy** keeps
 count, next to how the agent and a set of plain rules did on recorded failures.

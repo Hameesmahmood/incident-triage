@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, NavLink, Outlet, useParams, useSearchParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { Diagnosis } from '../components/Diagnosis'
 import { History } from '../components/History'
@@ -8,8 +9,8 @@ import { Steps } from '../components/Steps'
 import { ErrorNote, Icon, Loading, SeverityMark, StatusMark } from '../components/ui'
 import { isActive, useHere, useIncident, useInside, useRun, type Inside } from '../queries'
 import type { IncidentDetail, Run, Status } from '../types'
+import { look } from '../seen'
 import { can, dayAndTime, resultText } from '../words'
-
 
 export default function Incident() {
   const here = useHere()
@@ -20,6 +21,10 @@ export default function Incident() {
   const latest = incident.data?.investigations[0]
   const wanted = incident.data?.investigations.find((r) => r.id === params.get('run')) ?? latest
   const live = useRun(ws, wanted?.id)
+
+  useEffect(() => {
+    if (incident.data) look(ws, incident.data)
+  }, [ws, incident.data])
 
   if (incident.isPending) return <Loading label="Loading the incident" rows={8} />
   if (!incident.data)
@@ -82,15 +87,20 @@ function Actions({ ws, incident }: { ws: string; incident: IncidentDetail }) {
   const path = `/workspaces/${ws}/incidents/${incident.id}`
   const change = useMutation({
     mutationFn: (body: { status?: Status; assignee_id?: string | null }) => api<IncidentDetail>(path, { method: 'PATCH', body }),
-    onSuccess: (now) => client.setQueryData(['incident', ws, incident.id], now),
+    onSuccess: async (now) => {
+      // A read that began before this change would otherwise land after it and put the old state back.
+      await client.cancelQueries({ queryKey: ['incident', ws, incident.id] })
+      client.setQueryData(['incident', ws, incident.id], now)
+    },
   })
   const next = { open: ['acknowledged', 'Acknowledge'], acknowledged: ['resolved', 'Resolve'], resolved: ['open', 'Reopen'] } as const
   const [to, name] = next[incident.status]
+  const choosing = change.isPending ? change.variables.assignee_id : undefined
   return (
     <div className="act">
       <label>
         <span>Assigned to</span>
-        <select value={incident.assignee?.id ?? ''} disabled={change.isPending} onChange={(e) => change.mutate({ assignee_id: e.target.value || null })}>
+        <select value={(choosing === undefined ? incident.assignee?.id : choosing) ?? ''} disabled={change.isPending} onChange={(e) => change.mutate({ assignee_id: e.target.value || null })}>
           <option value="">Nobody</option>
           {incident.assignee && !members.data?.some((m) => m.id === incident.assignee!.id) && (
             <option value={incident.assignee.id}>{incident.assignee.name}</option>
@@ -117,7 +127,13 @@ function Actions({ ws, incident }: { ws: string; incident: IncidentDetail }) {
 
 export function Findings() {
   const { ws, incident, run, base } = useInside()
-  const [, setParams] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const at = params.get('at')
+  const { key } = useLocation()
+  useEffect(() => {
+    // A cited change is shown on the chart, which may have scrolled away.
+    if (at) document.querySelector('.record')?.scrollIntoView({ block: 'nearest' })
+  }, [at, key])
   const client = useQueryClient()
   const start = useMutation({
     mutationFn: () => api<Run>(`/workspaces/${ws.id}/incidents/${incident.id}/investigations`, { method: 'POST' }),
@@ -129,7 +145,7 @@ export function Findings() {
   const mayAct = can(ws.role, 'responder')
   const busy = isActive(incident.investigations[0])
   return (
-    <div className="findings">
+    <div className={`findings${!run || busy ? ' steps-first' : ''}`}>
       <div>
         {run ? (
           <Diagnosis ws={ws.id} base={base} run={run} mayJudge={mayAct} />

@@ -95,7 +95,7 @@ export default function Logs() {
         <ol className="lines">
           {rows.map((r) => (
             <li key={r.id} ref={r.id === log ? picked : undefined} className={r.id === log ? 'picked' : undefined}>
-              <details open={r.id === log}>
+              <details open={r.id === log} onToggle={(e) => e.currentTarget.querySelectorAll('[data-end]').forEach(toEnd)}>
                 <summary>
                   <time>{clock(r.at, true)}</time>
                   <span className={`level ${r.severity}`}>{r.severity}</span>
@@ -128,6 +128,10 @@ export default function Logs() {
   )
 }
 
+const toEnd = (e: Element | null) => {
+  if (e) e.scrollTop = e.scrollHeight
+}
+
 /** Whatever a service attached, as plain text: it comes from outside and is only ever shown. */
 export function Attributes({ of }: { of: { [key: string]: unknown } }) {
   const entries = Object.entries(of)
@@ -137,7 +141,14 @@ export function Attributes({ of }: { of: { [key: string]: unknown } }) {
       {entries.map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
-          <dd>{typeof v === 'string' ? v : JSON.stringify(v)}</dd>
+          {String(v).startsWith('Traceback') ? (
+            // Python names the line that failed last, so that is where a traceback opens.
+            <dd className="long" tabIndex={0} ref={toEnd} data-end="">
+              {String(v)}
+            </dd>
+          ) : (
+            <dd>{typeof v === 'string' ? v : JSON.stringify(v)}</dd>
+          )}
         </div>
       ))}
     </dl>

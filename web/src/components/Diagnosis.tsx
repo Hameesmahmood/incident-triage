@@ -36,18 +36,16 @@ export function Diagnosis({ ws, base, run, mayJudge }: { ws: string; base: strin
         <>
           <h3>Evidence</h3>
           <ul className="evidence">
-            {run.evidence.map((e) => {
-              const to = evidenceLink(base, e)
-              const row = (
-                <>
+            {run.evidence.map((e) => (
+              <li key={`${e.kind}${e.id}`}>
+                <Link to={evidenceLink(base, run.id, e)}>
                   <span className="kind">{KIND[e.kind]}</span>
                   <time>{clock(e.at)}</time>
                   <span>{e.shows}</span>
-                  {to && <Icon name="open" />}
-                </>
-              )
-              return <li key={`${e.kind}${e.id}`}>{to ? <Link to={to}>{row}</Link> : <div>{row}</div>}</li>
-            })}
+                  <Icon name="open" />
+                </Link>
+              </li>
+            ))}
           </ul>
         </>
       )}

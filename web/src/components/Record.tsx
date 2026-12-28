@@ -1,14 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { api } from '../api'
 import type { Activity, IncidentDetail } from '../types'
 import { clock, duration, plural } from '../words'
 import { across, height, lanes, marks } from './recordShape'
-import { usePens } from '../queries'
+import { usePens, useServices } from '../queries'
 import { ErrorNote } from './ui'
 
+// A row is 50 high: 40 for the strokes, and room below for the foot that marks one that failed.
 const TALL = 40
+const ROW = 50
 const NAMED = 6
+// About how wide a letter of a label is, in pixels.
+const LETTER = 7
 
 /** Every service's requests around the incident, on one clock, with what happened along the way. */
 export function Record({ ws, incident, cited, viewing }: { ws: string; incident: IncidentDetail; cited: string[]; viewing?: string }) {
@@ -17,14 +21,24 @@ export function Record({ ws, incident, cited, viewing }: { ws: string; incident:
     queryFn: () => api<Activity>(`/workspaces/${ws}/incidents/${incident.id}/activity`),
     placeholderData: (previous) => previous,
   })
+  const services = useServices(ws)
   if (activity.error) return <ErrorNote error={activity.error} retry={() => void activity.refetch()} />
-  if (!activity.data) return <div className="record waiting" role="status" aria-label="Loading requests" />
+  // Inks first, or every service would be drawn grey and then change.
+  if (!activity.data || services.isPending) return <div className="record waiting" role="status" aria-label="Loading requests" />
   return <Plot ws={ws} a={activity.data} incident={incident} cited={cited} viewing={viewing} />
 }
 
 function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; incident: IncidentDetail; cited: string[]; viewing?: string }) {
   const pen = usePens(ws)
   const [at, setAt] = useState<number | null>(null)
+  const [byKey, setByKey] = useState(false)
+  const [wide, setWide] = useState(800)
+  const measure = useCallback((labels: HTMLOListElement | null) => {
+    if (!labels) return
+    const watch = new ResizeObserver(([box]) => setWide(box!.contentRect.width))
+    watch.observe(labels)
+    return () => watch.disconnect()
+  }, [])
   const steps = Math.ceil((Date.parse(a.end) - Date.parse(a.start)) / 1000 / a.bucket_seconds)
   const placed = marks(a, incident).map((m) => ({ ...m, x: across(a, m.at) }))
   // Every change keeps its line, but only the ones nearest the opening are named, or the names would bury the chart.
@@ -32,11 +46,12 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
   const near = placed.filter((m) => m.kind === 'change').sort((x, y) => Math.abs(x.at - opened) - Math.abs(y.at - opened))
   const unnamed = new Set(near.slice(NAMED))
   const named = placed.filter((m) => !unnamed.has(m))
-  const lane = lanes(named)
+  const lane = lanes(named, (LETTER / wide) * 100)
   const inside = (x: number) => x >= 0 && x <= 100
   const ticks = [0, 1, 2, 3, 4].map((i) => Date.parse(a.start) + ((Date.parse(a.end) - Date.parse(a.start)) * i) / 4)
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
+    setByKey(false)
     const box = e.currentTarget.getBoundingClientRect()
     setAt(Math.max(0, Math.min(steps - 1, Math.floor(((e.clientX - box.left) / box.width) * steps))))
   }
@@ -45,8 +60,22 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
     if (e.key === 'Escape') setAt(null)
     if (!move) return
     e.preventDefault()
+    setByKey(true)
     setAt((n) => Math.max(0, Math.min(steps - 1, (n ?? Math.floor(steps / 2)) + move)))
   }
+
+  const reading = a.services.map((s) => {
+    const read = at === null ? s.buckets : s.buckets.filter((b) => b.n === at)
+    const sum = (k: 'requests' | 'failed') => read.reduce((n, b) => n + b[k], 0)
+    const failed = sum('failed')
+    return {
+      service: s.service,
+      slowest: read.length ? duration(Math.max(...read.map((b) => b.slowest_ms))) : null,
+      count: read.length ? plural(sum('requests'), 'request') : 'No requests',
+      failed: failed ? `${failed.toLocaleString('en')} failed` : null,
+    }
+  })
+  const moment = at === null ? null : clock(Date.parse(a.start) + at * a.bucket_seconds * 1000)
 
   return (
     <figure className="record">
@@ -67,7 +96,7 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
           )}
         </span>
       </figcaption>
-      <ol className="labels" style={{ height: `${(Math.max(-1, ...lane) + 1) * 1.375}rem` }}>
+      <ol ref={measure} className="labels" style={{ height: `${(Math.max(-1, ...lane) + 1) * 1.375}rem` }}>
         {named.map((m, i) => (
           <li
             key={i}
@@ -96,7 +125,7 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
         onBlur={() => setAt(null)}
       >
         {a.services.map((s) => (
-          <svg key={s.service} viewBox={`0 0 ${steps} ${TALL}`} preserveAspectRatio="none" className={pen(s.service)} aria-hidden="true">
+          <svg key={s.service} viewBox={`0 0 ${steps} ${ROW}`} preserveAspectRatio="none" className={pen(s.service)} aria-hidden="true">
             <path className="rest" d={`M0 ${TALL / 2}H${steps}`} />
             {[false, true].map((failed) => (
               <path
@@ -106,7 +135,7 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
                   .filter((b) => b.failed > 0 === failed)
                   .map((b) => {
                     const half = (height(b.slowest_ms, failed) * TALL) / 2
-                    return `M${b.n + 0.5} ${(TALL / 2 - half).toFixed(1)}v${(half * 2).toFixed(1)}`
+                    return `M${b.n + 0.5} ${(TALL / 2 - half).toFixed(1)}v${(half * 2).toFixed(1)}${failed ? `M${b.n + 0.5} ${(TALL / 2 + half + 4).toFixed(1)}v5` : ''}`
                   })
                   .join('')}
               />
@@ -123,26 +152,29 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
             <b key={i} style={{ left: `${x}%` }} />
           ))}
         </div>
-        {at !== null && (
-          <div className={`readout${at > steps / 2 ? ' left' : ''}`} style={at > steps / 2 ? { right: `${100 - (at / steps) * 100}%` } : { left: `${((at + 1) / steps) * 100}%` }}>
-            <time>{clock(Date.parse(a.start) + at * a.bucket_seconds * 1000)}</time>
-            {a.services.map((s) => {
-              const b = s.buckets.find((x) => x.n === at)
-              return (
-                <span key={s.service} className={pen(s.service)}>
-                  <strong>{b ? duration(b.slowest_ms) : 'Nothing'}</strong> {s.service}
-                  {b ? `, ${b.failed ? `${b.failed} of ${b.requests} failed` : plural(b.requests, 'request')}` : ''}
-                </span>
-              )
-            })}
-          </div>
-        )}
       </div>
       <div className="ticks" aria-hidden="true">
         {ticks.map((t) => (
           <time key={t}>{clock(t)}</time>
         ))}
       </div>
+      <div className="readout">
+        <p>
+          {moment ? <time>{moment}</time> : <strong>Whole record</strong>} {moment ? 'slowest request in each service' : 'Point at a moment to read it.'}
+        </p>
+        <ul>
+          {reading.map((x) => (
+            <li key={x.service} className={pen(x.service)}>
+              <span>{x.service}</span> {x.slowest && <strong>{x.slowest}</strong>} {x.count}
+              {x.failed && <strong className="failed">, {x.failed}</strong>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {/* Only the keys announce: a pointer passes too many moments. */}
+      <p className="hidden" role="status">
+        {byKey && moment && `${moment}. ${reading.map((x) => `${x.service}: ${x.slowest ?? ''} ${x.count} ${x.failed ?? ''}`).join('. ')}`}
+      </p>
       <details className="as-table">
         <summary>Show as a table</summary>
         <table>

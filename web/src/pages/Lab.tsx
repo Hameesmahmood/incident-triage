@@ -58,7 +58,7 @@ export default function Lab() {
                       It opened an incident: <Link to={`../incidents/${running.incident.id}`}>{running.incident.title}</Link>
                     </>
                   ) : (
-                    'Its incident usually opens within a minute or two.'
+                    'Its incident usually opens within half a minute.'
                   )}
                 </p>
               </div>

@@ -1,9 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
-import { ErrorNote, Field } from '../components/ui'
-import type { Workspace } from '../types'
+import { ErrorNote, Field, Loading } from '../components/ui'
+import type { Role, Workspace } from '../types'
 
 /** Only ever a path of our own, so a crafted link can't send someone elsewhere after signing in. */
 const nextOf = (state: unknown): string => {
@@ -143,14 +143,35 @@ export function Invite() {
       void navigate(`/w/${workspace_id}/incidents`, { replace: true })
     },
   })
+  const invite = useQuery({
+    queryKey: ['invite', token],
+    queryFn: () => api<{ workspace: string; role: Role; invited_by: string }>('/invites/preview', { method: 'POST', body: { token } }),
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
   return (
     <main className="alone">
-      <h1>Join the team</h1>
-      <p>You’ve been invited to a workspace. The link works once.</p>
-      <ErrorNote error={join.error} />
-      <button type="button" className="primary" onClick={() => join.mutate()} disabled={join.isPending || !token}>
-        Accept invite
-      </button>
+      <About />
+      {invite.isPending ? (
+        <Loading label="Looking up the invite" rows={2} />
+      ) : invite.data ? (
+        <>
+          <h1>Join {invite.data.workspace}</h1>
+          <p>
+            {invite.data.invited_by} invited you as {invite.data.role === 'admin' ? 'an' : 'a'} {invite.data.role}. The link works once.
+          </p>
+          <ErrorNote error={join.error} />
+          <button type="button" className="primary" onClick={() => join.mutate()} disabled={join.isPending}>
+            Accept invite
+          </button>
+        </>
+      ) : (
+        <>
+          <h1>This invite can’t be used</h1>
+          <ErrorNote error={invite.error} />
+          <p>Ask whoever sent it for a new link.</p>
+        </>
+      )}
       <Link to="/">Go to your workspaces</Link>
     </main>
   )

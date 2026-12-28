@@ -49,6 +49,7 @@ export function Steps({ run, steps }: { run: Run; steps: Step[] }) {
               <details>
                 <summary>
                   <span>{s.is_error && s.tool === 'submit_diagnosis' ? 'Diagnosis sent back for changes' : (TOOLS[s.tool ?? ''] ?? s.tool)}</span>
+                  {s.is_error && s.tool !== 'submit_diagnosis' && <small className="failed">This lookup failed</small>}
                   {s.tool !== 'submit_diagnosis' && asked(s.input) && <small>{asked(s.input)}</small>}
                 </summary>
                 {/* What it read is other systems' text. It is only ever shown as text. */}
@@ -57,7 +58,7 @@ export function Steps({ run, steps }: { run: Run; steps: Step[] }) {
             </li>
           ),
         )}
-        {run.status === 'running' && <li className="working">Working</li>}
+        {run.status === 'running' && <li className="working"><i aria-hidden="true" /> Working</li>}
       </ol>
     </section>
   )

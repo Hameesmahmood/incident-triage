@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { routes } from '../routes'
@@ -20,10 +20,12 @@ beforeEach(() => {
     calls.push({ method: init.method!, path: url.pathname, body })
     const answer = server[`${init.method} ${url.pathname.replace('/api', '')}`]
     if (answer === undefined) return refuse(404, `No answer for ${init.method} ${url.pathname}`)
-    const data = typeof answer === 'function' ? answer(body, url) : answer
+    const data = await (typeof answer === 'function' ? answer(body, url) : answer)
     return data instanceof Response ? data : new Response(JSON.stringify(data), { status: 200 })
   })
   Element.prototype.scrollIntoView = vi.fn()
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  localStorage.clear()
 })
 afterEach(cleanup)
 
@@ -104,6 +106,38 @@ test('a responder acknowledges, and the page follows', async () => {
   expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'acknowledged' })
 })
 
+test('an older answer that arrives after a change does not undo it', async () => {
+  const resolved = { ...incident, status: 'resolved' }
+  let asked = 0
+  let late: (answer: unknown) => void = () => {}
+  open('/w/w/incidents/i1', {
+    // The second read starts before the click below and is answered after it.
+    'GET /workspaces/w/incidents/i1': () => (++asked === 1 ? resolved : new Promise((answer) => (late = answer))),
+    'PATCH /workspaces/w/incidents/i1': (body: unknown) => ({ ...resolved, ...(body as object) }),
+  })
+  await waitFor(() => expect(asked).toBe(2))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reopen' }))
+  await screen.findByRole('button', { name: 'Acknowledge' })
+  await act(async () => {
+    late(resolved)
+    await new Promise((r) => setTimeout(r, 20))
+  })
+  expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeInTheDocument()
+})
+
+test('a choice stays as chosen while it is being saved', async () => {
+  open('/w/w/incidents/i1', { 'PATCH /workspaces/w/incidents/i1': () => new Promise(() => {}) })
+  await screen.findByRole('option', { name: 'Ada' })
+  fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: 'u' } })
+  await waitFor(() => expect(screen.getByLabelText('Assigned to')).toBeDisabled())
+  expect(screen.getByLabelText('Assigned to')).toHaveValue('u')
+  cleanup()
+  open('/w/w/settings', { 'PATCH /workspaces/w/members/u': () => new Promise(() => {}) }, 'owner')
+  fireEvent.change(await screen.findByLabelText('Role of Ada'), { target: { value: 'viewer' } })
+  await waitFor(() => expect(screen.getByLabelText('Role of Ada')).toBeDisabled())
+  expect(screen.getByLabelText('Role of Ada')).toHaveValue('viewer')
+})
+
 test('a live investigation asks only for new steps, keeps the old ones and ends on the diagnosis', async () => {
   const asked: string[] = []
   const answers = [
@@ -136,11 +170,61 @@ test('text from logs, comments and the agent is shown as text, never as markup',
   expect(document.querySelector('img')).toBeNull()
 })
 
-test('evidence opens the log or the request it names, and a change has nowhere to go', async () => {
+test('evidence opens the log, the request or the moment on the chart it names', async () => {
   open('/w/w/incidents/i1')
   const evidence = within((await screen.findByRole('heading', { name: 'Evidence' })).parentElement!)
   expect(evidence.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+    '/w/w/incidents/i1?run=r1&at=2026-12-24T13%3A15%3A07Z',
     '/w/w/incidents/i1/logs?at=2026-12-24T13%3A15%3A08%2B00%3A00&log=log9',
     '/w/w/incidents/i1/traces/abc',
   ])
+})
+
+test('a changed incident stays marked, through other pages and reloads, until it is opened', async () => {
+  const listed = (over: object = {}) => ({ incidents: [{ ...incident, ...over }, { ...incident, id: 'i2', title: 'Another' }], next_cursor: null })
+  const row = async (title: string) => (await screen.findByRole('link', { name: title })).closest('tr')!
+  open('/w/w/incidents', { 'GET /workspaces/w/incidents': listed() })
+  expect(await row(incident.title)).not.toHaveTextContent(/updated|new/i)
+  cleanup()
+  const later = { 'GET /workspaces/w/incidents': listed({ status: 'resolved' }), 'GET /workspaces/w/incidents/i1': { ...incident, status: 'resolved' } }
+  open('/w/w/incidents', later)
+  expect(await row(incident.title)).toHaveTextContent('Updated')
+  cleanup()
+  open('/w/w/incidents', later)
+  expect(await row(incident.title)).toHaveTextContent('Updated')
+  expect(await row('Another')).not.toHaveTextContent('Updated')
+  fireEvent.click(screen.getByRole('link', { name: incident.title }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Incidents', current: false }).catch(() => screen.getAllByRole('link', { name: 'Incidents' })[1]!))
+  expect(await row(incident.title)).not.toHaveTextContent('Updated')
+})
+
+test('a lookup that failed says so in words', async () => {
+  open('/w/w/incidents/i1', { 'GET /workspaces/w/investigations/r1': { ...run, steps: [step(1, { tool: 'get_trace', is_error: true })] } })
+  expect((await screen.findByText('Read a trace')).closest('li')).toHaveTextContent('This lookup failed')
+})
+
+test('an invite says who asked and for what before it is accepted', async () => {
+  window.location.hash = '#a-token'
+  open('/invite', { 'POST /invites/preview': { workspace: 'Payments team', role: 'viewer', invited_by: 'Grace' } })
+  await screen.findByRole('heading', { name: 'Join Payments team' })
+  expect(screen.getByText(/Grace invited you as a viewer/)).toBeInTheDocument()
+  window.location.hash = ''
+})
+
+test('runs that found nothing, failed or are unsure say so as plainly as the others', async () => {
+  const shown = (over: Partial<Run>) => {
+    const r = { ...run, ...over }
+    open('/w/w/incidents/i1', { 'GET /workspaces/w/incidents/i1': { ...incident, investigations: [r] }, 'GET /workspaces/w/investigations/r1': { ...r, steps: [] } })
+  }
+  const none = { category: null, confidence: null, summary: null, suggested_fix: null, evidence: [] }
+  shown({ ...none, status: 'inconclusive', reason: 'It ran out of lookups.' })
+  await screen.findByRole('heading', { name: 'The cause isn’t clear' })
+  expect(screen.getByText('It ran out of lookups.')).toBeInTheDocument()
+  cleanup()
+  shown({ ...none, status: 'failed', reason: 'The model’s API answered 401.' })
+  await screen.findByRole('heading', { name: 'The investigation failed' })
+  expect(screen.getByText('The model’s API answered 401.')).toBeInTheDocument()
+  cleanup()
+  shown({ confidence: 'low' })
+  await screen.findByText(/Low confidence/)
 })

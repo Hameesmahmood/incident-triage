@@ -46,7 +46,8 @@ function General({ now, admin }: { now: Workspace; admin: boolean }) {
   const client = useQueryClient()
   const save = useMutation({
     mutationFn: (body: object) => api<Workspace>(`/workspaces/${now.id}`, { method: 'PATCH', body }),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      await client.cancelQueries({ queryKey: ['workspace', now.id] })
       client.setQueryData(['workspace', now.id], saved)
       void client.invalidateQueries({ queryKey: ['me'] })
     },
@@ -144,7 +145,7 @@ function Members({ admin }: { admin: boolean }) {
                 </td>
                 <td>
                   {manages(m) ? (
-                    <select aria-label={`Role of ${m.name}`} value={m.role} disabled={change.isPending} onChange={(e) => change.mutate({ id: m.id, role: e.target.value as Role })}>
+                    <select aria-label={`Role of ${m.name}`} value={change.isPending && change.variables.id === m.id ? change.variables.role : m.role} disabled={change.isPending} onChange={(e) => change.mutate({ id: m.id, role: e.target.value as Role })}>
                       {(ws.role === 'owner' ? (['viewer', 'responder', 'admin', 'owner'] as const) : (['viewer', 'responder'] as const)).map((r) => (
                         <option key={r} value={r}>
                           {short(r)}

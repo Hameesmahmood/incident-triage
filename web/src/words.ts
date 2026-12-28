@@ -67,11 +67,11 @@ export const money = (usd: string | number) => {
 }
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`
 
-/** Where a citation opens. A change has no page of its own: it is on the chart. */
-export function evidenceLink(base: string, e: Evidence): string | null {
+/** Where a citation opens. A change has no page of its own, so it is shown on the chart. */
+export function evidenceLink(base: string, run: string, e: Evidence): string {
   if (e.kind === 'log') return `${base}/logs?at=${encodeURIComponent(e.at)}&log=${e.id}`
   if (e.trace_id) return `${base}/traces/${e.trace_id}${e.kind === 'span' ? `?span=${e.id}` : ''}`
-  return null
+  return `${base}?run=${run}&at=${encodeURIComponent(e.at)}`
 }
 
 /** The main finding in words, whichever way it went. */

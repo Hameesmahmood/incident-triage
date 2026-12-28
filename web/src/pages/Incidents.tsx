@@ -1,9 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api'
 import { Empty, ErrorNote, Loading, SeverityMark, StatusMark } from '../components/ui'
 import { useHere, useServices } from '../queries'
+import { meet, news } from '../seen'
 import type { Incident } from '../types'
 import { ago, dayAndTime, resultText } from '../words'
 
@@ -13,18 +14,6 @@ const FILTERS = [
   ['acknowledged', 'Acknowledged'],
   ['resolved', 'Resolved'],
 ]
-
-const stateOf = (i: Incident) => `${i.status}|${i.severity}|${i.investigation?.status}|${i.assignee?.id}`
-
-/** Which rows changed since this list was first shown, so an update isn't missed while looking elsewhere. */
-function useChanged(rows: Incident[] | undefined, view: string) {
-  const [first, setFirst] = useState<{ view: string; seen: Map<string, string> } | null>(null)
-  if (rows && first?.view !== view) setFirst({ view, seen: new Map(rows.map((r) => [r.id, stateOf(r)])) })
-  if (!rows || first?.view !== view) return () => false
-  const { seen } = first
-  const newest = rows.findIndex((r) => seen.has(r.id))
-  return (r: Incident, i: number) => (seen.has(r.id) ? seen.get(r.id) !== stateOf(r) : i < newest || newest < 0)
-}
 
 export default function Incidents() {
   const { ws } = useHere()
@@ -43,7 +32,9 @@ export default function Incidents() {
     refetchInterval: 5000,
   })
   const rows = list.data?.pages.flatMap((p) => p.incidents)
-  const changed = useChanged(rows, `${status}|${service}`)
+  useEffect(() => {
+    if (rows) meet(ws.id, rows)
+  }, [ws.id, rows])
   const filter = (name: string, value: string) =>
     setParams((old) => {
       if (value) old.set(name, value)
@@ -89,13 +80,13 @@ export default function Incidents() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((i, n) => (
-              <tr key={i.id} className={changed(i, n) ? 'changed' : undefined}>
+            {rows.map((i) => (
+              <tr key={i.id} className={news(ws.id, i) ? 'changed' : undefined}>
                 <td className="title">
                   <Link to={i.id}>{i.title}</Link>
                   <small>
                     {i.services.join(', ')}
-                    {changed(i, n) && <em>Updated</em>}
+                    {news(ws.id, i) && <em>{news(ws.id, i)}</em>}
                   </small>
                 </td>
                 <td>
