@@ -80,7 +80,9 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
   return (
     <figure className="record">
       <figcaption>
-        <h2>Requests by service</h2>
+        <h2>
+          Requests by service <small>All times are UTC</small>
+        </h2>
         <span className="key">
           <span>
             <i className="tall" /> Taller is slower

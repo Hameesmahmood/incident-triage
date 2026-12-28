@@ -184,6 +184,7 @@ p.facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-block-sta
 .record.waiting { block-size: 19rem; }
 .record figcaption { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1.5rem; margin-block-end: 0.75rem; }
 .record h2 { font-size: 1rem; }
+.record h2 small { margin-inline-start: 0.4rem; font-weight: 400; }
 .key { display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-size: var(--small); color: var(--quiet); }
 .key span { display: flex; align-items: center; gap: 0.4rem; }
 .key i { inline-size: 0.6rem; }
@@ -368,7 +369,7 @@ dl.facts dt { color: var(--quiet); }
 .secret pre { inline-size: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (pointer: coarse) {
-  button, select, input:not([type='radio'], [type='checkbox']), .rail nav a, .account button { min-block-size: 2.75rem; }
+  button, button.link, select, input:not([type='radio'], [type='checkbox']), .rail nav a, .account button { min-block-size: 2.75rem; }
   .steps summary, .lines summary { padding-block: 0.75rem; }
 }
 
