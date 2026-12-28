@@ -121,3 +121,13 @@ async def test_services_that_have_reported(shop):
         t.span(now, service=service)
     await t.send(shop)
     assert [s["name"] for s in (await shop.get(f"{shop.ws}/services")).json()] == ["payments", "shop-api"]
+
+
+async def test_services_keep_the_time_they_first_reported(shop):
+    now = datetime.now(UTC)
+    for service in ("zebra", "aardvark", "zebra"):
+        t = Telemetry()
+        t.span(now, service=service)
+        await t.send(shop)
+    seen = {s["name"]: s["first_seen"] for s in (await shop.get(f"{shop.ws}/services")).json()}
+    assert seen["zebra"] < seen["aardvark"]

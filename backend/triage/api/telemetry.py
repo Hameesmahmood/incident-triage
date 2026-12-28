@@ -64,7 +64,8 @@ async def revoke_ingest_token(token_id: UUID, m: CurrentMember, conn: Db):
 async def list_services(m: CurrentMember, conn: Db):
     return await (
         await conn.execute(
-            "SELECT name, last_seen FROM services WHERE workspace_id = %s ORDER BY name", [m.workspace_id]
+            "SELECT name, first_seen, last_seen FROM services WHERE workspace_id = %s ORDER BY name",
+            [m.workspace_id],
         )
     ).fetchall()
 
