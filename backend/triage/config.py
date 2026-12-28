@@ -15,6 +15,11 @@ class Settings:
     agent_model: str = "claude-sonnet-5-6"
     # For hosts that give one process: the worker's loops run inside the api.
     worker_in_api: bool = False
+    # Where the sample shop's control service is, for the Lab. Without them there is no Lab.
+    control_url: str | None = None
+    control_token: str | None = field(default=None, repr=False)
+    # Tells which workspace the shop reports to.
+    shop_ingest_token: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -27,5 +32,8 @@ class Settings:
             else None,
             anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
             agent_model=os.environ.get("AGENT_MODEL") or cls.agent_model,
+            control_url=os.environ.get("CONTROL_URL") or None,
+            control_token=os.environ.get("CONTROL_TOKEN") or None,
+            shop_ingest_token=os.environ.get("SHOP_INGEST_TOKEN") or None,
             worker_in_api=os.environ.get("RUN_WORKER_IN_API") == "1",
         )

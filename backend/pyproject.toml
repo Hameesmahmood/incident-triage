@@ -33,14 +33,14 @@ build-backend = "setuptools.build_meta"
 include = ["triage*"]
 
 [tool.setuptools.package-data]
-triage = ["migrations/*.sql"]
+triage = ["migrations/*.sql", "suite.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
-pythonpath = [".", "../eval"]
+pythonpath = [".", "../eval", "../shop"]
 
 [tool.ruff]
 line-length = 110

@@ -60,6 +60,15 @@ async def revoke_ingest_token(token_id: UUID, m: CurrentMember, conn: Db):
     await audit(conn, m, "ingest_token.revoked", token_id=token_id)
 
 
+@router.get("/services")
+async def list_services(m: CurrentMember, conn: Db):
+    return await (
+        await conn.execute(
+            "SELECT name, last_seen FROM services WHERE workspace_id = %s ORDER BY name", [m.workspace_id]
+        )
+    ).fetchall()
+
+
 @router.get("/traces/{trace_id}")
 async def get_trace(trace_id: str, m: CurrentMember, conn: Db):
     spans = await (

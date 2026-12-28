@@ -1,12 +1,15 @@
+from datetime import timedelta
+from math import ceil
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from triage.auth import LIVE_RUNS_LISTED, CurrentMember, Db, require_listed
+from triage.categories import CATEGORIES
 from triage.cursors import read_cursor, write_cursor
 from triage.detector import LOOKBACK
 from triage.errors import ApiError, not_found
@@ -14,17 +17,28 @@ from triage.errors import ApiError, not_found
 router = APIRouter(prefix="/api/workspaces/{ws}")
 
 Status = Literal["open", "acknowledged", "resolved"]
+Category = Literal[tuple(CATEGORIES)]
+
+# What the activity chart covers around an incident, and in how many steps.
+ACTIVITY_BEFORE, ACTIVITY_AFTER = timedelta(minutes=5), timedelta(minutes=1)
+ACTIVITY_LONGEST = timedelta(minutes=30)
+ACTIVITY_BUCKETS = 180
 
 _COLUMNS = (
     "i.id, i.title, i.severity, i.status, i.opened_at, i.last_signal_at, i.acknowledged_at, i.resolved_at,"
     " CASE WHEN u.id IS NOT NULL THEN jsonb_build_object('id', u.id, 'name', u.name) END AS assignee,"
-    " ARRAY(SELECT DISTINCT service FROM signals s WHERE s.incident_id = i.id ORDER BY service) AS services"
+    " ARRAY(SELECT DISTINCT service FROM signals s WHERE s.incident_id = i.id ORDER BY service) AS services,"
+    " (SELECT jsonb_build_object('status', r.status, 'category', r.category, 'confidence', r.confidence)"
+    " FROM investigations r WHERE r.incident_id = i.id ORDER BY r.created_at DESC LIMIT 1) AS investigation"
 )
 _FROM = " FROM incidents i LEFT JOIN users u ON u.id = i.assignee_id"
 _RUN_COLUMNS = (
     "id, incident_id, status, model, created_at, started_at, finished_at, window_start, as_of, input_tokens,"
     " cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, reason, category, summary, confidence,"
-    " suggested_fix, evidence"
+    " suggested_fix, evidence,"
+    " (SELECT jsonb_build_object('correct', f.correct, 'category', f.category, 'note', f.note, 'at', f.at,"
+    " 'by', fu.name) FROM feedback f LEFT JOIN users fu ON fu.id = f.user_id"
+    " WHERE f.investigation_id = investigations.id) AS feedback"
 )
 
 
@@ -32,6 +46,16 @@ class IncidentChanges(BaseModel):
     status: Status | None = None
     # Sent as null to unassign, so "not sent" and "null" differ.
     assignee_id: UUID | None = None
+
+
+class NewComment(BaseModel):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
+class Feedback(BaseModel):
+    correct: bool
+    category: Category | None = None
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] = ""
 
 
 @router.get("/incidents")
@@ -96,7 +120,76 @@ async def get_incident(incident_id: UUID, m: CurrentMember, conn: Db):
         [incident_id],
     )
     incident["investigations"] = await runs.fetchall()
+    comments = await conn.execute(
+        "SELECT c.id, c.body, c.created_at, u.name AS author FROM comments c"
+        " LEFT JOIN users u ON u.id = c.author_id WHERE c.incident_id = %s ORDER BY c.created_at",
+        [incident_id],
+    )
+    incident["comments"] = await comments.fetchall()
     return incident
+
+
+@router.get("/incidents/{incident_id}/activity")
+async def get_activity(incident_id: UUID, m: CurrentMember, conn: Db):
+    """Every service's requests around the incident, in equal steps of time, and the changes among them."""
+    window = await (
+        await conn.execute(
+            "SELECT started.at AS start, greatest(least(last_signal_at + %(after)s, opened_at + %(longest)s,"
+            " now()), opened_at + interval '10 seconds') AS end FROM incidents,"
+            # A system that was only just connected has nothing earlier to show.
+            " LATERAL (SELECT least(coalesce(min(started_at), opened_at), opened_at) AS at FROM spans"
+            " WHERE workspace_id = %(ws)s AND started_at >= opened_at - %(before)s) started"
+            " WHERE workspace_id = %(ws)s AND id = %(id)s",
+            {
+                "ws": m.workspace_id,
+                "id": incident_id,
+                "before": ACTIVITY_BEFORE,
+                "after": ACTIVITY_AFTER,
+                "longest": ACTIVITY_LONGEST,
+            },
+        )
+    ).fetchone()
+    if window is None:
+        raise not_found("Incident")
+    span = (window["end"] - window["start"]).total_seconds()
+    args = {**window, "ws": m.workspace_id, "step": max(1, ceil(span / ACTIVITY_BUCKETS))}
+    services = await conn.execute(
+        "SELECT service, jsonb_agg(jsonb_build_object('n', n, 'requests', requests, 'failed', failed,"
+        " 'slowest_ms', slowest) ORDER BY n) AS buckets FROM ("
+        "SELECT service, floor(extract(epoch FROM started_at - %(start)s) / %(step)s)::int AS n,"
+        " count(*) AS requests, count(*) FILTER (WHERE status = 'error') AS failed,"
+        " max(duration_ms) AS slowest FROM spans WHERE workspace_id = %(ws)s"
+        " AND started_at BETWEEN %(start)s AND %(end)s"
+        " AND (kind IN ('server', 'consumer') OR parent_id IS NULL)"
+        " GROUP BY service, n) b GROUP BY service ORDER BY service",
+        args,
+    )
+    changes = await conn.execute(
+        "SELECT id, at, service, kind, summary FROM changes WHERE workspace_id = %(ws)s"
+        " AND at BETWEEN %(start)s AND %(end)s ORDER BY at, id",
+        args,
+    )
+    return {
+        **window,
+        "bucket_seconds": args["step"],
+        "services": await services.fetchall(),
+        "changes": await changes.fetchall(),
+    }
+
+
+@router.post("/incidents/{incident_id}/comments", status_code=201)
+async def add_comment(incident_id: UUID, body: NewComment, m: CurrentMember, conn: Db):
+    m.require("responder")
+    comment = await (
+        await conn.execute(
+            "INSERT INTO comments (incident_id, author_id, body) SELECT id, %s, %s FROM incidents"
+            " WHERE workspace_id = %s AND id = %s RETURNING id, body, created_at",
+            [m.user.id, body.body, m.workspace_id, incident_id],
+        )
+    ).fetchone()
+    if comment is None:
+        raise not_found("Incident")
+    return {**comment, "author": m.user.name}
 
 
 @router.patch("/incidents/{incident_id}")
@@ -186,6 +279,34 @@ async def get_investigation(
         [investigation_id, after_step],
     )
     return {**run, "steps": await steps.fetchall()}
+
+
+@router.put("/investigations/{investigation_id}/feedback")
+async def give_feedback(investigation_id: UUID, body: Feedback, m: CurrentMember, conn: Db):
+    """Whether the diagnosis was right, and what it really was if not. The latest answer replaces the last."""
+    m.require("responder")
+    if body.correct and body.category:
+        raise ApiError(400, "invalid_request", "A right diagnosis needs no other category")
+    run = await (
+        await conn.execute(
+            "SELECT status FROM investigations WHERE workspace_id = %s AND id = %s",
+            [m.workspace_id, investigation_id],
+        )
+    ).fetchone()
+    if run is None:
+        raise not_found("Investigation")
+    if run["status"] in ("queued", "running"):
+        raise ApiError(409, "not_finished", "This investigation has not finished yet")
+    if body.correct and run["status"] != "diagnosed":
+        raise ApiError(409, "no_diagnosis", "This investigation gave no diagnosis to confirm")
+    await conn.execute(
+        "INSERT INTO feedback (investigation_id, user_id, correct, category, note)"
+        " VALUES (%s, %s, %s, %s, %s) ON CONFLICT (investigation_id)"
+        " DO UPDATE SET user_id = excluded.user_id, correct = excluded.correct,"
+        " category = excluded.category, note = excluded.note, at = now()",
+        [investigation_id, m.user.id, body.correct, body.category, body.note],
+    )
+    return await get_investigation(investigation_id, m, conn, after_step=0)
 
 
 async def _event(conn, m, incident_id: UUID, kind: str, **detail) -> None:

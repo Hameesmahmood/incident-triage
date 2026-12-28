@@ -56,6 +56,9 @@ services:
     environment:
       DATABASE_URL: postgresql://triage:triage@app-db:5432/triage
       COOKIE_SECURE: "0"
+      CONTROL_URL: http://control:8100
+      CONTROL_TOKEN: local-control-token
+      SHOP_INGEST_TOKEN: local-shop-token
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
