@@ -85,7 +85,7 @@ export type Activity = {
   start: string
   end: string
   bucket_seconds: number
-  services: { service: string; buckets: { n: number; requests: number; failed: number; slowest_ms: number }[] }[]
+  services: { service: string; buckets: { n: number; requests: number; failed: number; first_failed: string | null; slowest_ms: number }[] }[]
   changes: Change[]
 }
 

@@ -7,8 +7,8 @@ const activity: Activity = {
   end: '2026-12-24T13:01:40Z',
   bucket_seconds: 2,
   services: [
-    { service: 'a', buckets: [{ n: 30, requests: 2, failed: 1, slowest_ms: 9 }] },
-    { service: 'b', buckets: [{ n: 25, requests: 2, failed: 2, slowest_ms: 9 }] },
+    { service: 'a', buckets: [{ n: 30, requests: 2, failed: 1, first_failed: '2026-12-24T13:01:00Z', slowest_ms: 9 }] },
+    { service: 'b', buckets: [{ n: 25, requests: 2, failed: 2, first_failed: '2026-12-24T13:00:50Z', slowest_ms: 9 }] },
   ],
   changes: [{ id: 'c', at: '2026-12-24T13:00:48Z', service: 'a', kind: 'deploy', summary: 'Deployed a 2' }],
 }
@@ -28,16 +28,26 @@ test('marks the change, where the failures behind the alarm began, and the openi
 test('failures in a service that raised no alarm, or long before it, are not the start', () => {
   // Service b fails too, but nothing was raised about it. A slow service has no failure to mark.
   expect(at([alarm('a', 'slow_requests')]).map(([label]) => label)).toEqual(['Deployed a 2', 'Incident opened'])
-  const early = { ...activity, services: [{ service: 'a', buckets: [{ n: 1, requests: 2, failed: 1, slowest_ms: 9 }, ...activity.services[0]!.buckets] }] }
+  const early = { ...activity, services: [{ service: 'a', buckets: [{ n: 1, requests: 2, failed: 1, first_failed: '2026-12-24T13:00:02Z', slowest_ms: 9 }, ...activity.services[0]!.buckets] }] }
   const found = marks(early, { opened_at: '2026-12-24T13:01:10Z', resolved_at: null, signals: [alarm('a')] })
   expect(found.find((m) => m.kind === 'failure')?.at).toBe(Date.parse('2026-12-24T13:01:00Z'))
 })
 
 test('a stray failure before a quiet spell is not where the failures began', () => {
   // Seen in a recorded deadlock: one unrelated error, a quiet minute, then the real ones.
-  const buckets = [2, 30, 34].map((n) => ({ n, requests: 2, failed: 1, slowest_ms: 9 }))
+  const buckets = [2, 30, 34].map((n) => ({ n, requests: 2, failed: 1, first_failed: new Date(Date.parse(activity.start) + n * 2000).toISOString(), slowest_ms: 9 }))
   const found = marks({ ...activity, services: [{ service: 'a', buckets }] }, { opened_at: '2026-12-24T13:01:10Z', resolved_at: null, signals: [alarm('a', 'exceptions')] })
   expect(found.find((m) => m.kind === 'failure')?.at).toBe(Date.parse('2026-12-24T13:01:00Z'))
+})
+
+test('a release comes before the failures it caused, even when they share a stroke', () => {
+  const shared = {
+    ...activity,
+    services: [{ service: 'a', buckets: [{ n: 30, requests: 2, failed: 1, first_failed: '2026-12-24T13:01:01.3Z', slowest_ms: 9 }] }],
+    changes: [{ ...activity.changes[0]!, at: '2026-12-24T13:01:00.9Z' }],
+  }
+  const found = marks(shared, { opened_at: '2026-12-24T13:01:10Z', resolved_at: null, signals: [alarm('a')] })
+  expect(found.map((m) => m.kind)).toEqual(['change', 'failure', 'opened'])
 })
 
 test('a fast failure still shows, and slower is taller', () => {

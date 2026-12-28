@@ -97,6 +97,7 @@ async def test_activity_shows_each_service_on_one_clock(shop, incident):  # noqa
         opened - timedelta(seconds=60), service="payments", kind="client", ms=9000, trace=trace, parent=parent
     )
     t.span(opened - timedelta(hours=2), service="long-ago")
+    t.span(opened - timedelta(seconds=45.25), service="storefront", error="boom")
     t.log(opened - timedelta(seconds=30), "1.5.0", event="deploy", service__version="1.5.0")
     await t.send(shop)
     r = await shop.get(f"{shop.ws}/incidents/{incident['id']}/activity")
@@ -105,12 +106,16 @@ async def test_activity_shows_each_service_on_one_clock(shop, incident):  # noqa
     start, end = (datetime.fromisoformat(activity[k]) for k in ("start", "end"))
     assert start < opened < end
     services = {s["service"]: s["buckets"] for s in activity["services"]}
-    assert set(services) == {"payments", "shop-api"}
+    assert set(services) == {"payments", "shop-api", "storefront"}
     [bucket] = services["payments"]
     at = start + timedelta(seconds=bucket["n"] * activity["bucket_seconds"])
     assert abs((opened - timedelta(seconds=60) - at).total_seconds()) <= activity["bucket_seconds"]
     assert (bucket["requests"], bucket["failed"], round(bucket["slowest_ms"])) == (2, 0, 700)
+    assert bucket["first_failed"] is None
     assert sum(b["failed"] for b in services["shop-api"]) == 20
+    # The exact moment, because a release and the failures it causes can share a bucket.
+    [bucket] = services["storefront"]
+    assert datetime.fromisoformat(bucket["first_failed"]) == opened - timedelta(seconds=45.25)
     assert [c["kind"] for c in activity["changes"]] == ["deploy"]
 
 

@@ -11,6 +11,7 @@ import { ErrorNote } from './ui'
 const TALL = 40
 const ROW = 50
 const NAMED = 6
+const QUARTERS = [0, 25, 50, 75, 100]
 // About how wide a letter of a label is, in pixels.
 const LETTER = 7
 
@@ -48,7 +49,6 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
   const named = placed.filter((m) => !unnamed.has(m))
   const lane = lanes(named, (LETTER / wide) * 100)
   const inside = (x: number) => x >= 0 && x <= 100
-  const ticks = [0, 1, 2, 3, 4].map((i) => Date.parse(a.start) + ((Date.parse(a.end) - Date.parse(a.start)) * i) / 4)
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
     setByKey(false)
@@ -124,6 +124,11 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
         onKeyDown={keys}
         onBlur={() => setAt(null)}
       >
+        <div className="rules" aria-hidden="true">
+          {QUARTERS.map((q) => (
+            <i key={q} style={{ left: `${q}%` }} />
+          ))}
+        </div>
         {a.services.map((s) => (
           <svg key={s.service} viewBox={`0 0 ${steps} ${ROW}`} preserveAspectRatio="none" className={pen(s.service)} aria-hidden="true">
             <path className="rest" d={`M0 ${TALL / 2}H${steps}`} />
@@ -154,11 +159,13 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
         </div>
       </div>
       <div className="ticks" aria-hidden="true">
-        {ticks.map((t) => (
-          <time key={t}>{clock(t)}</time>
+        {QUARTERS.map((q) => (
+          <time key={q} style={{ left: `${q}%` }}>
+            {clock(Date.parse(a.start) + ((Date.parse(a.end) - Date.parse(a.start)) * q) / 100)}
+          </time>
         ))}
       </div>
-      <div className="readout">
+      <div className={moment ? 'readout' : 'readout resting'}>
         <p>
           {moment ? <time>{moment}</time> : <strong>Whole record</strong>} {moment ? 'slowest request in each service' : 'Point at a moment to read it.'}
         </p>
@@ -189,7 +196,7 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
           </thead>
           <tbody>
             {a.services.map((s) => {
-              const failed = s.buckets.filter((b) => b.failed)
+              const first = s.buckets.find((b) => b.first_failed)?.first_failed
               const sum = (k: 'requests' | 'failed') => s.buckets.reduce((n, b) => n + b[k], 0)
               return (
                 <tr key={s.service}>
@@ -197,7 +204,7 @@ function Plot({ ws, a, incident, cited, viewing }: { ws: string; a: Activity; in
                   <td className="number">{sum('requests')}</td>
                   <td className="number">{sum('failed')}</td>
                   <td className="number">{duration(Math.max(...s.buckets.map((b) => b.slowest_ms)))}</td>
-                  <td className="number">{failed[0] ? clock(Date.parse(a.start) + failed[0].n * a.bucket_seconds * 1000) : 'None'}</td>
+                  <td className="number">{first ? clock(first) : 'None'}</td>
                 </tr>
               )
             })}

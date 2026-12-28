@@ -27,8 +27,7 @@ export function marks(a: Activity, incident: Pick<IncidentDetail, 'opened_at' | 
     .flatMap((signal) => {
       const raised = Date.parse(signal.first_seen)
       return (a.services.find((s) => s.service === signal.service)?.buckets ?? [])
-        .filter((b) => b.failed)
-        .map((b) => Date.parse(a.start) + b.n * a.bucket_seconds * 1000)
+        .flatMap((b) => (b.first_failed ? Date.parse(b.first_failed) : []))
         .filter((at) => at <= raised && at >= raised - (LOOKS_BACK[signal.rule] ?? 0))
     })
     .sort((x, y) => y - x)

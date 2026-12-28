@@ -11,11 +11,14 @@ const TOOLS: Record<string, string> = {
   submit_diagnosis: 'Gave its diagnosis',
 }
 
+/** A time as the agent wrote it. The server reads one without a zone as UTC, where the browser would read it as local. */
+const utc = (at: string) => (/(Z|[+-]\d\d:?\d\d)$/i.test(at) ? clock(at) : (/\d\d:\d\d:\d\d/.exec(at)?.[0] ?? at))
+
 /** The words of a tool call that say what it was after. The time range is left to the full input below. */
 const asked = (input: Step['input']) =>
   Object.entries(input ?? {})
     .filter(([k, v]) => v !== null && !['start', 'end', 'limit'].includes(k))
-    .map(([k, v]) => `${k.replaceAll('_', ' ')} ${k === 'at' ? clock(String(v)) : String(v)}`)
+    .map(([k, v]) => `${k.replaceAll('_', ' ')} ${k === 'at' ? utc(String(v)) : String(v)}`)
     .join(', ')
 
 /** What the agent did, step by step, each with what it got back. Grows while the run is live. */

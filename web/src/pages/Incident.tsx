@@ -144,50 +144,56 @@ export function Findings() {
   })
   const mayAct = can(ws.role, 'responder')
   const busy = isActive(incident.investigations[0])
-  return (
-    <div className={`findings${!run || busy ? ' steps-first' : ''}`}>
-      <div>
-        {run ? (
-          <Diagnosis ws={ws.id} base={base} run={run} mayJudge={mayAct} />
-        ) : (
-          <section className="diagnosis">
-            <h2>Not investigated yet</h2>
-            <p className="quiet">The investigator reads the logs, traces and recent changes around this incident and says what it thinks went wrong, with the evidence.</p>
-          </section>
-        )}
-        <section className="tripped" aria-labelledby="tripped-title">
-          <h2 id="tripped-title">What raised the alarm</h2>
-          <ul>
-            {incident.signals.map((s) => (
-              <li key={s.rule + s.service}>
-                <strong>{s.service}</strong> {s.detail}
-              </li>
+  const steps = (
+    <aside key="steps">
+      {mayAct && !busy && (
+        <button type="button" className={run ? undefined : 'primary'} onClick={() => start.mutate()} disabled={start.isPending}>
+          {run ? 'Investigate again' : 'Investigate'}
+        </button>
+      )}
+      {incident.investigations.length > 1 && (
+        <label className="field">
+          <span>Investigation</span>
+          <select value={run?.id} onChange={(e) => setParams({ run: e.target.value })}>
+            {incident.investigations.map((r) => (
+              <option key={r.id} value={r.id}>
+                {dayAndTime(r.created_at)}, {resultText(r).toLowerCase()}
+              </option>
             ))}
-          </ul>
+          </select>
+        </label>
+      )}
+      <ErrorNote error={start.error} />
+      {run && <Steps run={run} steps={run.steps ?? []} />}
+    </aside>
+  )
+  const rest = (
+    <div key="rest" className="rest">
+      <section className="tripped" aria-labelledby="tripped-title">
+        <h2 id="tripped-title">What raised the alarm</h2>
+        <ul>
+          {incident.signals.map((s) => (
+            <li key={s.rule + s.service}>
+              <strong>{s.service}</strong> {s.detail}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <History ws={ws.id} incident={incident} mayWrite={mayAct} />
+    </div>
+  )
+  return (
+    <div className="findings">
+      {run ? (
+        <Diagnosis ws={ws.id} base={base} run={run} mayJudge={mayAct} />
+      ) : (
+        <section className="diagnosis">
+          <h2>Not investigated yet</h2>
+          <p className="quiet">The investigator reads the logs, traces and recent changes around this incident and says what it thinks went wrong, with the evidence.</p>
         </section>
-        <History ws={ws.id} incident={incident} mayWrite={mayAct} />
-      </div>
-      <aside>
-        {mayAct && !busy && (
-          <button type="button" className={run ? undefined : 'primary'} onClick={() => start.mutate()} disabled={start.isPending}>
-            {run ? 'Investigate again' : 'Investigate'}
-          </button>
-        )}
-        {incident.investigations.length > 1 && (
-          <label className="field">
-            <span>Investigation</span>
-            <select value={run?.id} onChange={(e) => setParams({ run: e.target.value })}>
-              {incident.investigations.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {dayAndTime(r.created_at)}, {resultText(r).toLowerCase()}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <ErrorNote error={start.error} />
-        {run && <Steps run={run} steps={run.steps ?? []} />}
-      </aside>
+      )}
+      {/* What is happening now comes before the history, for the keyboard and on phones too. */}
+      {!run || busy ? [steps, rest] : [rest, steps]}
     </div>
   )
 }

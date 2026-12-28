@@ -198,6 +198,23 @@ test('a changed incident stays marked, through other pages and reloads, until it
   expect(await row(incident.title)).not.toHaveTextContent('Updated')
 })
 
+test('a time the agent asked about is read as UTC, however it wrote it', async () => {
+  const at = (n: number, at: string) => step(n, { tool: 'compare_windows', input: { at } })
+  open('/w/w/incidents/i1', {
+    'GET /workspaces/w/investigations/r1': { ...run, steps: [at(1, '2026-12-24T13:15:01'), at(2, '13:15:02'), at(3, '2026-12-24T13:15:03Z'), at(4, '2026-12-24T18:15:04+05:00')] },
+  })
+  for (const second of [1, 2, 3, 4]) expect(await screen.findByText(`at 13:15:0${second}`)).toBeInTheDocument()
+})
+
+test('the keyboard meets the steps where the page shows them', async () => {
+  const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  open('/w/w/incidents/i1', { 'GET /workspaces/w/incidents/i1': { ...incident, investigation: null, investigations: [] } })
+  expect(after(await screen.findByRole('button', { name: 'Investigate' }), screen.getByLabelText('Add a comment'))).toBe(true)
+  cleanup()
+  open('/w/w/incidents/i1')
+  expect(after(await screen.findByLabelText('Add a comment'), await screen.findByRole('button', { name: 'Investigate again' }))).toBe(true)
+})
+
 test('a lookup that failed says so in words', async () => {
   open('/w/w/incidents/i1', { 'GET /workspaces/w/investigations/r1': { ...run, steps: [step(1, { tool: 'get_trace', is_error: true })] } })
   expect((await screen.findByText('Read a trace')).closest('li')).toHaveTextContent('This lookup failed')

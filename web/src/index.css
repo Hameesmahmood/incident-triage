@@ -203,8 +203,10 @@ p.facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-block-sta
 .pen-2 { --pen: var(--pen-2); }
 .pen-3 { --pen: var(--pen-3); }
 .pen-rest { --pen: var(--quiet); }
-.plot { position: relative; cursor: crosshair; padding-block-end: 1.25rem; touch-action: pan-y; background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 25% 100%; }
-.plot svg { display: block; inline-size: 100%; block-size: 3rem; fill: none; }
+.plot { position: relative; cursor: crosshair; padding-block-end: 1.25rem; touch-action: pan-y; }
+.rules { position: absolute; inset: 0; }
+.rules i { position: absolute; inset-block: 0; inline-size: 1px; background: var(--line); }
+.plot svg { position: relative; display: block; inline-size: 100%; block-size: 3rem; fill: none; }
 .plot path { vector-effect: non-scaling-stroke; stroke-width: 2; stroke: var(--pen); }
 .plot .rest { stroke-width: 1; stroke: var(--line); }
 .plot .failed { stroke: var(--bad); }
@@ -215,7 +217,10 @@ p.facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-block-sta
 .over i.cursor { inline-size: 5px; background: color-mix(in srgb, var(--ink) 32%, transparent); }
 .over i.viewing { inline-size: 0.875rem; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .over b { position: absolute; inset-block-end: 0.35rem; inline-size: 0.625rem; block-size: 0.625rem; translate: -50%; rotate: 45deg; background: var(--ink); border: 1.5px solid var(--surface); }
-.ticks { grid-column: 2; display: flex; justify-content: space-between; padding-block-start: 0.25rem; border-block-start: 1px solid var(--line); font-size: var(--small); color: var(--quiet); }
+.ticks { position: relative; grid-column: 2; block-size: 1.5rem; border-block-start: 1px solid var(--line); font-size: var(--small); color: var(--quiet); }
+.ticks time { position: absolute; inset-block-start: 0.25rem; translate: -50%; }
+.ticks time:first-child { translate: 0; }
+.ticks time:last-child { translate: -100%; }
 .readout { grid-column: 1 / -1; margin-block-start: 0.6rem; font-size: var(--small); color: var(--quiet); }
 .readout time, .readout strong { font-weight: 600; color: var(--ink); }
 .readout ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1.5rem; }
@@ -228,9 +233,9 @@ summary { cursor: pointer; }
 .as-table summary { inline-size: fit-content; color: var(--quiet); }
 
 /* Findings */
-.findings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); gap: 2.5rem 3rem; align-items: start; }
-.findings > div { display: grid; gap: 2.25rem; }
-.findings aside { display: grid; gap: 1rem; justify-items: start; }
+.findings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem); grid-template-rows: auto 1fr; gap: 2.5rem 3rem; align-items: start; }
+.findings > .rest { grid-column: 1; display: grid; gap: 2.25rem; }
+.findings > aside { grid-area: 1 / 2 / span 2; display: grid; gap: 1rem; justify-items: start; }
 .findings aside > .field, .findings aside > .steps { inline-size: 100%; min-inline-size: 0; }
 .diagnosis { display: grid; gap: 0.6rem; }
 .diagnosis h2 { font-size: 1.375rem; }
@@ -372,11 +377,8 @@ dl.facts dt { color: var(--quiet); }
   /* No room for six columns beside the menu. The assignee is on the incident's page. */
   .incidents :is(th, td):nth-child(5) { display: none; }
   .incidents .title { min-inline-size: 11rem; }
-  .findings { grid-template-columns: minmax(0, 1fr); }
-  /* What is happening now belongs straight under the finding, not below the history. */
-  .findings.steps-first > div { display: contents; }
-  .findings.steps-first aside { order: -1; }
-  .findings.steps-first .diagnosis { order: -2; }
+  .findings { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .findings > aside { grid-area: auto; }
   .scale { padding-inline-start: calc(40% + 1.25rem); }
   .spans button { grid-template-columns: 40% minmax(0, 1fr); }
 }
@@ -414,6 +416,8 @@ dl.facts dt { color: var(--quiet); }
   .plot svg { margin-block-start: 1.125rem; }
   .plot { background-size: 50% 100%; }
   .ticks time:nth-child(even) { display: none; }
+  /* The totals are in the table below. Here they would push the finding off the screen. */
+  .readout.resting ul { display: none; }
   .evidence a { grid-template-columns: auto 1fr 1rem; }
   .evidence span:nth-child(3) { grid-column: 1 / -1; }
   .evidence .icon { grid-area: 1 / 3; }

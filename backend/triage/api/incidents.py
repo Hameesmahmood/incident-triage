@@ -155,9 +155,10 @@ async def get_activity(incident_id: UUID, m: CurrentMember, conn: Db):
     args = {**window, "ws": m.workspace_id, "step": max(1, ceil(span / ACTIVITY_BUCKETS))}
     services = await conn.execute(
         "SELECT service, jsonb_agg(jsonb_build_object('n', n, 'requests', requests, 'failed', failed,"
-        " 'slowest_ms', slowest) ORDER BY n) AS buckets FROM ("
+        " 'first_failed', first_failed, 'slowest_ms', slowest) ORDER BY n) AS buckets FROM ("
         "SELECT service, floor(extract(epoch FROM started_at - %(start)s) / %(step)s)::int AS n,"
         " count(*) AS requests, count(*) FILTER (WHERE status = 'error') AS failed,"
+        " min(started_at) FILTER (WHERE status = 'error') AS first_failed,"
         " max(duration_ms) AS slowest FROM spans WHERE workspace_id = %(ws)s"
         " AND started_at BETWEEN %(start)s AND %(end)s"
         " AND (kind IN ('server', 'consumer') OR parent_id IS NULL)"
