@@ -24,7 +24,7 @@ export function Steps({ run, steps }: { run: Run; steps: Step[] }) {
   const took = run.started_at && run.finished_at ? Date.parse(run.finished_at) - Date.parse(run.started_at) : null
   return (
     <section className="steps" aria-labelledby="steps-title">
-      <h2 id="steps-title">How it was investigated</h2>
+      <h2 id="steps-title">{isActive(run) ? 'The investigation so far' : 'How it was investigated'}</h2>
       <p className="quiet">
         {isActive(run)
           ? run.status === 'queued'
