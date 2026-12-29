@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useEffect, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
-import { ErrorNote, Field, Icon, Loading } from '../components/ui'
+import { ErrorNote, Field, Icon, Loading, Secret, Sure } from '../components/ui'
 import { useHere } from '../queries'
 import type { Role, Workspace } from '../types'
 import { ago, can, dayAndTime } from '../words'
+import Alerts from './Alerts'
 
-type Member = { id: string; name: string; email: string; role: Role }
+type Member = { id: string; name: string; email: string | null; role: Role }
 type Invite = { id: string; role: Role; created_by: string; expires_at: string }
 type Token = { id: string; name: string; created_at: string; last_used_at: string | null }
 
@@ -37,7 +38,16 @@ export default function Settings() {
       {settings.data && <General key={ws.id} now={settings.data} admin={admin} />}
       <Members admin={admin} />
       {admin && <Invites />}
+      {admin && <Alerts />}
       {admin && <Systems />}
+      {admin && (
+        <section>
+          <h2>Audit log</h2>
+          <p>
+            Every change to people, access and settings is written down. <Link to="audit-log">Open the audit log</Link>
+          </p>
+        </section>
+      )}
     </div>
   )
 }
@@ -123,9 +133,10 @@ function Members({ admin }: { admin: boolean }) {
   return (
     <section>
       <h2>People</h2>
+      {ws.is_demo && <p>The demo has no members. Everyone can look at it.</p>}
       <ErrorNote error={members.error ?? change.error ?? remove.error} />
       {members.isPending && <Loading label="Loading people" rows={2} />}
-      {members.data && (
+      {members.data && members.data.length > 0 && (
         <table className="people">
           <thead>
             <tr>
@@ -142,7 +153,7 @@ function Members({ admin }: { admin: boolean }) {
                 <td>
                   {m.name}
                   {m.id === me.id && ' (you)'}
-                  <small>{m.email}</small>
+                  {m.email && <small>{m.email}</small>}
                 </td>
                 <td>
                   {manages(m) ? (
@@ -305,40 +316,5 @@ function Systems() {
         </table>
       )}
     </section>
-  )
-}
-
-/** Asks once more in place, for what can't be undone. */
-function Sure({ ask, sure, busy, go }: { ask: string; sure: string; busy: boolean; go: () => void }) {
-  const [asked, setAsked] = useState(false)
-  if (!asked)
-    return (
-      <button type="button" className="link" onClick={() => setAsked(true)}>
-        {ask}
-      </button>
-    )
-  return (
-    <span className="sure">
-      <button type="button" className="danger" autoFocus disabled={busy} onClick={go}>
-        {sure}
-      </button>
-      <button type="button" className="link" onClick={() => setAsked(false)}>
-        Keep
-      </button>
-    </span>
-  )
-}
-
-function Secret({ text, note }: { text: string; note: string }) {
-  const [copied, setCopied] = useState<boolean | null>(null)
-  return (
-    <div className="secret" role="status">
-      <p>{note}</p>
-      <pre>{text}</pre>
-      <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false))}>
-        <Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Copied' : 'Copy'}
-      </button>
-      {copied === false && <p>Copying didn’t work. Select the text and copy it yourself.</p>}
-    </div>
   )
 }

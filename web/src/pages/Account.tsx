@@ -3,7 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
 import { ErrorNote, Field, Loading } from '../components/ui'
+import { useMe } from '../queries'
 import type { Role, Workspace } from '../types'
+import { aRole } from '../words'
 
 /** Only ever a path of our own, so a crafted link can't send someone elsewhere after signing in. */
 const nextOf = (state: unknown): string => {
@@ -41,6 +43,8 @@ const About = () => (
 
 export function SignIn() {
   const { send, submit, next } = useAccountForm('/auth/login')
+  const demo = useAccountForm('/auth/demo')
+  const has = useQuery({ queryKey: ['has-demo'], queryFn: () => api<{ available: boolean }>('/auth/demo') })
   return (
     <main className="alone">
       <About />
@@ -63,6 +67,15 @@ export function SignIn() {
           Create an account
         </Link>
       </p>
+      {has.data?.available && (
+        <section className="demo">
+          <p>You can also look around without an account.</p>
+          <button type="button" onClick={() => demo.send.mutate({})} disabled={demo.send.isPending}>
+            Open the demo
+          </button>
+          <ErrorNote error={demo.send.error} />
+        </section>
+      )}
     </main>
   )
 }
@@ -99,6 +112,7 @@ export function SignUp() {
 }
 
 export function NewWorkspace() {
+  const demo = useMe().data?.workspaces.find((w) => w.is_demo)
   const client = useQueryClient()
   const navigate = useNavigate()
   const create = useMutation({
@@ -127,6 +141,7 @@ export function NewWorkspace() {
         </button>
       </form>
       <p>Joining a team that’s already here? Open the invite link they sent you.</p>
+      {demo && <Link to={`/w/${demo.id}/incidents`}>Look at the demo first</Link>}
     </main>
   )
 }
@@ -134,6 +149,7 @@ export function NewWorkspace() {
 export function Invite() {
   // The token sits after the #, which browsers never send, so it stays out of every server's logs.
   const [token] = useState(() => window.location.hash.slice(1))
+  const visitor = useMe().data?.user.is_visitor
   const client = useQueryClient()
   const navigate = useNavigate()
   const join = useMutation({
@@ -146,19 +162,28 @@ export function Invite() {
   const invite = useQuery({
     queryKey: ['invite', token],
     queryFn: () => api<{ workspace: string; role: Role; invited_by: string }>('/invites/preview', { method: 'POST', body: { token } }),
+    enabled: !visitor,
     retry: false,
     refetchOnWindowFocus: false,
   })
   return (
     <main className="alone">
       <About />
-      {invite.isPending ? (
+      {visitor ? (
+        <>
+          <h1>Create an account to join</h1>
+          <p>You’re looking at the demo, which can’t join a workspace.</p>
+          <Link to="/signup" state={{ next: `/invite#${token}` }}>
+            Create an account
+          </Link>
+        </>
+      ) : invite.isPending ? (
         <Loading label="Looking up the invite" rows={2} />
       ) : invite.data ? (
         <>
           <h1>Join {invite.data.workspace}</h1>
           <p>
-            {invite.data.invited_by} invited you as {invite.data.role === 'admin' ? 'an' : 'a'} {invite.data.role}. The link works once.
+            {invite.data.invited_by} invited you as {aRole(invite.data.role)}. The link works once.
           </p>
           <ErrorNote error={join.error} />
           <button type="button" className="primary" onClick={() => join.mutate()} disabled={join.isPending}>

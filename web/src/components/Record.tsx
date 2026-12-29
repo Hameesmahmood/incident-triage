@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { api } from '../api'
 import type { Activity, IncidentDetail } from '../types'
-import { clock, duration, plural } from '../words'
+import { clock, DELETED, duration, expired, plural } from '../words'
 import { across, height, lanes, marks } from './recordShape'
 import { usePens, useServices } from '../queries'
 import { ErrorNote } from './ui'
@@ -26,6 +26,7 @@ export function Record({ ws, incident, cited, viewing }: { ws: string; incident:
   if (activity.error) return <ErrorNote error={activity.error} retry={() => void activity.refetch()} />
   // Inks first, or every service would be drawn grey and then change.
   if (!activity.data || services.isPending) return <div className="record waiting" role="status" aria-label="Loading requests" />
+  if (!activity.data.services.length && expired(incident.last_signal_at)) return <p className="scope">{DELETED}</p>
   return <Plot ws={ws} a={activity.data} incident={incident} cited={cited} viewing={viewing} />
 }
 

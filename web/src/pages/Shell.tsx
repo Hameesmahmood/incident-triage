@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api'
 import { ErrorNote, Icon } from '../components/ui'
@@ -18,7 +18,7 @@ const lastWorkspace = () => {
 export function SignedIn() {
   const me = useMe()
   const here = useLocation()
-  if (me.isPending) return <div className="booting" role="status" aria-label="Loading" />
+  if (me.isPending) return <Waiting />
   if (me.error instanceof ApiError && me.error.status === 401)
     return <Navigate to="/signin" replace state={{ next: here.pathname + here.search + here.hash }} />
   if (!me.data)
@@ -30,9 +30,25 @@ export function SignedIn() {
   return <Outlet context={me.data} />
 }
 
+/** The first answer can take long: free hosts stop a server that nobody uses. */
+function Waiting() {
+  const [long, setLong] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 4000)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <main className="alone">
+      <p role="status">{long && 'Still waiting for the server. It sleeps when nobody uses it, and can take a minute to wake up.'}</p>
+    </main>
+  )
+}
+
 export function Home() {
-  const { data } = useMe()
-  const known = data?.workspaces.find((w) => w.id === lastWorkspace()) ?? data?.workspaces[0]
+  const me = useMe().data!
+  // The demo is everyone's to look at, so only its visitor starts there.
+  const own = me.workspaces.filter((w) => !w.is_demo || me.user.is_visitor)
+  const known = own.find((w) => w.id === lastWorkspace()) ?? own[0]
   return <Navigate to={known ? `/w/${known.id}/incidents` : '/new'} replace />
 }
 
@@ -87,7 +103,7 @@ export default function Shell() {
               {w.name}
             </option>
           ))}
-          <option value="new">New workspace…</option>
+          {!me.user.is_visitor && <option value="new">New workspace…</option>}
         </select>
         <nav aria-label="Main">
           {pages.map(([path, name]) => (
@@ -105,6 +121,12 @@ export default function Shell() {
         </div>
       </header>
       <main id="main" tabIndex={-1}>
+        {ws.is_demo && (
+          <p className="scope">
+            This demo is read-only. It holds real investigations of the sample shop, recorded on 23 December 2026 with an earlier version of the investigator.{' '}
+            {me.user.is_visitor && <Link to="/signup">Create an account</Link>}
+          </p>
+        )}
         <Outlet key={ws.id} context={{ ws, me: me.user } satisfies Here} />
       </main>
     </div>

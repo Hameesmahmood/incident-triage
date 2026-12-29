@@ -50,7 +50,7 @@ const step = (n: number, over: Partial<Step> = {}): Step => ({
 
 function open(path: string, answers: Record<string, Answer> = {}, role: Role = 'responder') {
   server = {
-    'GET /me': { user: { id: 'u', name: 'Ada', email: 'ada@example.com' }, workspaces: [{ id: 'w', name: 'Shop', role, is_demo: false }] },
+    'GET /me': { user: { id: 'u', name: 'Ada', email: 'ada@example.com', is_visitor: false }, workspaces: [{ id: 'w', name: 'Shop', role, is_demo: false }] },
     'GET /workspaces/w': { id: 'w', name: 'Shop', role, is_demo: false, ai_daily_cap_usd: '2.00', auto_investigate: false },
     'GET /workspaces/w/services': [{ name: 'shop-api', last_seen: '2026-12-24T13:15:50Z' }],
     'GET /workspaces/w/members': [{ id: 'u', name: 'Ada', email: 'ada@example.com', role }],
@@ -58,6 +58,7 @@ function open(path: string, answers: Record<string, Answer> = {}, role: Role = '
     'GET /workspaces/w/incidents/i1': incident,
     'GET /workspaces/w/incidents/i1/activity': { start: '2026-12-24T13:13:00Z', end: '2026-12-24T13:17:00Z', bucket_seconds: 2, services: [], changes: [] },
     'GET /workspaces/w/investigations/r1': { ...run, steps: [] },
+    'GET /auth/demo': { available: false },
     ...answers,
   }
   const router = createMemoryRouter(routes, { initialEntries: [path] })
@@ -244,4 +245,159 @@ test('runs that found nothing, failed or are unsure say so as plainly as the oth
   cleanup()
   shown({ confidence: 'low' })
   await screen.findByText(/Low confidence/)
+})
+
+test('incidents are searched by words that stay in the address', async () => {
+  const asked: (string | null)[] = []
+  const router = open('/w/w/incidents?status=open', {
+    'GET /workspaces/w/incidents': (_: unknown, url: URL) => {
+      asked.push(url.searchParams.get('q'))
+      return { incidents: url.searchParams.get('q') ? [] : [incident], next_cursor: null }
+    },
+  })
+  await screen.findByRole('link', { name: incident.title })
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'pool & timeout' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Search incidents' }))
+  await screen.findByRole('heading', { name: 'No incidents match' })
+  expect(asked).toEqual([null, 'pool & timeout'])
+  expect(router.state.location.search).toBe('?status=open&q=pool+%26+timeout')
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await screen.findByRole('link', { name: incident.title })
+  expect(screen.getByLabelText('Search')).toHaveValue('')
+})
+
+test('an alert channel shows its secret once, and a test says how it went', async () => {
+  const channel = { id: 'c1', kind: 'webhook', name: 'Pager', host: 'hooks.example.com', created_at: '2026-12-29T10:00:00Z', last: null as object | null }
+  let channels: object[] = []
+  const at = '2026-12-29T10:01:00Z'
+  open(
+    '/w/w/settings',
+    {
+      'GET /workspaces/w/invites': [],
+      'GET /workspaces/w/ingest-tokens': [],
+      'GET /workspaces/w/alert-channels': () => {
+        const now = channels
+        // The next look finds the test done.
+        channels = channels.map((c) => ({ ...c, last: (c as typeof channel).last && { at, sent: false, error: 'The server answered 500', test: true, next_try: null } }))
+        return now
+      },
+      'POST /workspaces/w/alert-channels': () => {
+        channels = [channel]
+        return { ...channel, secret: 'whsec_abc' }
+      },
+      'POST /workspaces/w/alert-channels/c1/test': () => {
+        channels = [{ ...channel, last: { at, sent: false, error: null, test: true, next_try: null } }]
+        return null
+      },
+    },
+    'admin',
+  )
+  fireEvent.change(await screen.findByLabelText('Send to'), { target: { value: 'webhook' } })
+  fireEvent.change(screen.getByLabelText('Name of the channel'), { target: { value: 'Pager' } })
+  fireEvent.change(screen.getByLabelText(/^Address/), { target: { value: 'https://hooks.example.com/x' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add channel' }))
+  await screen.findByText('whsec_abc')
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'webhook', name: 'Pager', url: 'https://hooks.example.com/x' })
+  const row = (await screen.findByText('Pager')).closest('tr')!
+  expect(row).toHaveTextContent('Nothing sent yet')
+  fireEvent.click(within(row).getByRole('button', { name: 'Send a test' }))
+  await waitFor(() => expect(row).toHaveTextContent('Sending the test'))
+  await waitFor(() => expect(row).toHaveTextContent('The test wasn’t delivered. The server answered 500'), { timeout: 4000 })
+})
+
+test('the audit log says in words who did what, page by page', async () => {
+  const entry = (id: number, action: string, detail: object, over: object = {}) => ({ id, at: '2026-12-29T09:30:00Z', actor_id: 'u', actor: 'Ada', action, detail, member: null, ...over })
+  open(
+    '/w/w/settings/audit-log',
+    {
+      'GET /workspaces/w/audit-log': (_: unknown, url: URL) =>
+        url.searchParams.get('cursor') === '5'
+          ? { entries: [entry(4, 'something.new', {})], next_cursor: null }
+          : {
+              entries: [
+                entry(9, 'workspace.updated', { ai_daily_cap_usd: '3.50', auto_investigate: true }),
+                entry(8, 'member.role_changed', { user_id: 'b', old: 'viewer', new: 'admin' }, { member: 'Bob' }),
+                entry(7, 'member.removed', { user_id: 'b', role: 'admin' }, { member: 'Bob', actor: 'Bob', actor_id: 'b' }),
+                entry(6, 'lab.failure_started', { category: 'deadlock' }),
+                entry(5, 'invite.accepted', { role: 'admin' }, { actor: 'Bob', actor_id: 'b' }),
+              ],
+              next_cursor: 5,
+            },
+    },
+    'admin',
+  )
+  await screen.findByText(/set the daily limit to \$3.50 and turned automatic investigations on/)
+  const rows = () => screen.getAllByRole('row').slice(1).map((r) => r.firstChild!.textContent)
+  expect(rows().slice(1)).toEqual([
+    'Ada changed Bob’s role from viewer to admin',
+    'Bob left the workspace',
+    'Ada broke the sample shop: deadlock',
+    'Bob joined as an admin',
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'Show older changes' }))
+  await screen.findByText(/something.new/)
+  expect(rows()).toHaveLength(6)
+})
+
+const demo = { id: 'w', name: 'Demo', role: 'viewer', is_demo: true }
+const visitor = { id: 'v', name: 'Visitor', email: 'visitor@demo.invalid', is_visitor: true }
+
+test('the demo opens from the sign-in page, only where there is one, and says it can’t be changed', async () => {
+  let inside = false
+  const me = () => (inside ? { user: visitor, workspaces: [demo] } : refuse(401, 'Sign in first'))
+  open('/', { 'GET /me': me })
+  await screen.findByRole('heading', { name: 'Sign in' })
+  await waitFor(() => expect(calls.some((c) => c.path === '/api/auth/demo')).toBe(true))
+  expect(screen.queryByRole('button', { name: 'Open the demo' })).toBeNull()
+  cleanup()
+  open('/', { 'GET /me': me, 'GET /auth/demo': { available: true }, 'POST /auth/demo': () => ((inside = true), null) })
+  fireEvent.click(await screen.findByRole('button', { name: 'Open the demo' }))
+  await screen.findByRole('heading', { name: 'Incidents' })
+  expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup')
+  expect(screen.queryByRole('option', { name: 'New workspace…' })).toBeNull()
+})
+
+test('a new account starts with a workspace of its own, not in the demo', async () => {
+  const router = open('/', { 'GET /me': { user: { ...visitor, is_visitor: false }, workspaces: [demo] } })
+  await screen.findByRole('heading', { name: 'Create a workspace' })
+  fireEvent.click(screen.getByRole('link', { name: 'Look at the demo first' }))
+  expect(router.state.location.pathname).toBe('/w/w/incidents')
+})
+
+test('someone looking at the demo is told how to use an invite', async () => {
+  window.location.hash = '#a-token'
+  open('/invite', { 'GET /me': { user: visitor, workspaces: [demo] }, 'POST /invites/preview': () => refuse(403, 'This demo is read-only') })
+  await screen.findByRole('heading', { name: 'Create an account to join' })
+  expect(screen.getByRole('link', { name: 'Create an account' })).toBeInTheDocument()
+  expect(calls.some((c) => c.path === '/api/invites/preview')).toBe(false)
+  window.location.hash = ''
+})
+
+test('addresses are left out where the server leaves them out', async () => {
+  open('/w/w/settings', { 'GET /workspaces/w/members': [{ id: 'b', name: 'Bob', email: null, role: 'owner' }] }, 'viewer')
+  expect((await screen.findByText('Bob')).closest('td')).toHaveTextContent(/^Bob$/)
+  expect(screen.queryByRole('link', { name: /audit log/i })).toBeNull()
+})
+
+test('an old incident says where its logs and traces went', async () => {
+  const old = { ...incident, opened_at: '2026-01-01T00:00:00Z', last_signal_at: '2026-01-01T00:01:00Z' }
+  const gone = { 'GET /workspaces/w/incidents/i1': old, 'GET /workspaces/w/logs': { logs: [], next_cursor: null } }
+  open('/w/w/incidents/i1/logs', gone)
+  // On the chart and in the list.
+  await waitFor(() => expect(screen.getAllByText(/deleted after 7 days/)).toHaveLength(2))
+  cleanup()
+  open('/w/w/incidents/i1/traces/abc', { ...gone, 'GET /workspaces/w/traces/abc': () => refuse(404, 'Trace not found') })
+  await waitFor(() => expect(screen.getAllByText(/deleted after 7 days/)).toHaveLength(2))
+})
+
+test('a server that takes long to answer is explained', async () => {
+  vi.useFakeTimers()
+  try {
+    open('/', { 'GET /me': () => new Promise(() => {}) })
+    expect(screen.queryByText(/wake up/)).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(screen.getByText(/wake up/)).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -5,7 +5,7 @@ import { api } from '../api'
 import { Empty, ErrorNote, Icon, Loading } from '../components/ui'
 import { useInside, usePens, useServices } from '../queries'
 import type { Log } from '../types'
-import { clock } from '../words'
+import { clock, DELETED, expired } from '../words'
 
 const LEVELS = ['fatal', 'error', 'warn', 'info', 'debug']
 const shift = (at: string, seconds: number) => new Date(Date.parse(at) + seconds * 1000).toISOString()
@@ -114,6 +114,10 @@ export default function Logs() {
             </li>
           ))}
         </ol>
+      ) : rows && !q && !service && !severity && expired(incident.last_signal_at) ? (
+        <Empty title="These logs are gone">
+          <p>{DELETED}</p>
+        </Empty>
       ) : rows ? (
         <Empty title="No logs match">
           <p>Try fewer words, or another service or level.</p>

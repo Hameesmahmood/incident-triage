@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ApiError } from '../api'
 import type { Severity, Status } from '../types'
 
@@ -95,5 +95,41 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {children}
       {hint && <small>{hint}</small>}
     </label>
+  )
+}
+
+/** Asks once more in place, for what can't be undone. */
+export function Sure({ ask, sure, busy, go }: { ask: string; sure: string; busy: boolean; go: () => void }) {
+  const [asked, setAsked] = useState(false)
+  if (!asked)
+    return (
+      <button type="button" className="link" onClick={() => setAsked(true)}>
+        {ask}
+      </button>
+    )
+  return (
+    <span className="sure">
+      <button type="button" className="danger" autoFocus disabled={busy} onClick={go}>
+        {sure}
+      </button>
+      <button type="button" className="link" onClick={() => setAsked(false)}>
+        Keep
+      </button>
+    </span>
+  )
+}
+
+/** For what the server shows once and never again. */
+export function Secret({ text, note }: { text: string; note: string }) {
+  const [copied, setCopied] = useState<boolean | null>(null)
+  return (
+    <div className="secret" role="status">
+      <p>{note}</p>
+      <pre>{text}</pre>
+      <button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false))}>
+        <Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Copied' : 'Copy'}
+      </button>
+      {copied === false && <p>Copying didn’t work. Select the text and copy it yourself.</p>}
+    </div>
   )
 }

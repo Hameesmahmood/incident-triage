@@ -1,6 +1,7 @@
 import { Link, Navigate, type RouteObject } from 'react-router'
 import { Invite, NewWorkspace, SignIn, SignUp } from './pages/Account'
 import Accuracy from './pages/Accuracy'
+import AuditLog from './pages/AuditLog'
 import Incident, { Findings } from './pages/Incident'
 import Incidents from './pages/Incidents'
 import Lab from './pages/Lab'
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
               { path: 'lab', element: <Lab /> },
               { path: 'accuracy', element: <Accuracy /> },
               { path: 'settings', element: <Settings /> },
+              { path: 'settings/audit-log', element: <AuditLog /> },
             ],
           },
         ],

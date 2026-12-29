@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api'
-import { Empty, ErrorNote, Loading, SeverityMark, StatusMark } from '../components/ui'
+import { Empty, ErrorNote, Icon, Loading, SeverityMark, StatusMark } from '../components/ui'
 import { useHere, useServices } from '../queries'
 import { meet, news } from '../seen'
 import type { Incident } from '../types'
@@ -20,12 +20,13 @@ export default function Incidents() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? ''
   const service = params.get('service') ?? ''
+  const words = params.get('q') ?? ''
   const services = useServices(ws.id)
   const list = useInfiniteQuery({
-    queryKey: ['incidents', ws.id, status, service],
+    queryKey: ['incidents', ws.id, status, service, words],
     initialPageParam: '',
     queryFn: ({ pageParam }) => {
-      const q = new URLSearchParams({ ...(status && { status }), ...(service && { service }), ...(pageParam && { cursor: pageParam }) })
+      const q = new URLSearchParams({ ...(status && { status }), ...(service && { service }), ...(words && { q: words }), ...(pageParam && { cursor: pageParam }) })
       return api<{ incidents: Incident[]; next_cursor: string | null }>(`/workspaces/${ws.id}/incidents?${q}`)
     },
     getNextPageParam: (last) => last.next_cursor,
@@ -63,6 +64,21 @@ export default function Incidents() {
             ))}
           </select>
         </label>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault()
+            filter('q', String(new FormData(e.currentTarget).get('q')).trim())
+          }}
+        >
+          <label>
+            <span>Search</span>
+            <input key={words} name="q" type="search" defaultValue={words} maxLength={200} placeholder="Title, cause or comment" onChange={(e) => e.target.value || filter('q', '')} />
+          </label>
+          <button type="submit">
+            <Icon name="search" /> Search incidents
+          </button>
+        </form>
       </div>
       <ErrorNote error={list.error} retry={() => void list.refetch()} />
       {list.isPending ? (
@@ -104,9 +120,9 @@ export default function Incidents() {
             ))}
           </tbody>
         </table>
-      ) : status || service ? (
+      ) : status || service || words ? (
         <Empty title="No incidents match">
-          <p>Nothing fits these filters.</p>
+          <p>{words ? `Nothing with “${words}” fits these filters.` : 'Nothing fits these filters.'}</p>
           <button type="button" onClick={() => setParams({})}>
             Clear filters
           </button>

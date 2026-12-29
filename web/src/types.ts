@@ -5,7 +5,8 @@ export type RunStatus = 'queued' | 'running' | 'diagnosed' | 'inconclusive' | 'f
 export type Confidence = 'low' | 'medium' | 'high'
 
 export type Me = {
-  user: { id: string; name: string; email: string }
+  /** The visitor is the account everyone shares to look at the demo. */
+  user: { id: string; name: string; email: string; is_visitor: boolean }
   workspaces: { id: string; name: string; role: Role; is_demo: boolean }[]
 }
 
@@ -150,3 +151,23 @@ export type Accuracy = {
   }
 }
 export type Score = { right: number; runs: number; low: number; high: number; by_category: Record<string, Tally> }
+
+export type Channel = {
+  id: string
+  kind: 'slack' | 'webhook'
+  name: string
+  host: string
+  created_at: string
+  last: { at: string; sent: boolean; error: string | null; test: boolean; next_try: string | null } | null
+}
+
+export type AuditEntry = {
+  id: number
+  at: string
+  actor_id: string | null
+  actor: string | null
+  action: string
+  detail: Record<string, unknown>
+  /** The person it was done to. */
+  member: string | null
+}
