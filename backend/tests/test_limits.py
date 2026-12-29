@@ -122,3 +122,10 @@ def test_a_public_host_without_a_list_gives_live_runs_to_nobody(monkeypatch):
     assert Settings.from_env().live_run_emails is None
     monkeypatch.setenv("LIVE_RUN_EMAILS", "A@example.com, ")
     assert Settings.from_env().live_run_emails == frozenset(["a@example.com"])
+
+
+async def test_a_sign_in_that_waits_too_long_is_told_to_come_back(client, monkeypatch):
+    monkeypatch.setattr(auth, "HASHING_WAIT", 0.05)
+    monkeypatch.setattr(auth, "_hashing", asyncio.Semaphore(0))
+    r = await _login(client, "ada@example.com")
+    assert (r.status_code, r.json()["error"]["type"]) == (503, "busy")
