@@ -10,8 +10,8 @@ log = logging.getLogger("triage")
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, type: str, message: str):
-        self.status, self.type, self.message = status, type, message
+    def __init__(self, status: int, type: str, message: str, headers: dict[str, str] | None = None):
+        self.status, self.type, self.message, self.headers = status, type, message, headers
 
 
 def not_found(what: str) -> ApiError:
@@ -25,7 +25,7 @@ def _body(type: str, message: str, **extra) -> dict:
 def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, e: ApiError):
-        return JSONResponse(_body(e.type, e.message), status_code=e.status)
+        return JSONResponse(_body(e.type, e.message), status_code=e.status, headers=e.headers)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_: Request, e: RequestValidationError):

@@ -43,6 +43,7 @@ _STATUSES = {1: "ok", 2: "error"}
 async def traces(request: Request) -> Response:
     workspace_id = await _workspace(request)
     rows, rejected = _span_rows(_parse(ExportTraceServiceRequest, await _body(request)))
+    request.app.state.limits.ingest_records.spend(workspace_id, len(rows))
     async with request.app.state.pool.connection() as conn:
         await _touch_services(conn, workspace_id, [(r["service"], r["started_at"]) for r in rows])
         await conn.execute(
@@ -63,6 +64,7 @@ async def traces(request: Request) -> Response:
 async def logs(request: Request) -> Response:
     workspace_id = await _workspace(request)
     rows, changes = _log_rows(_parse(ExportLogsServiceRequest, await _body(request)))
+    request.app.state.limits.ingest_records.spend(workspace_id, len(rows))
     async with request.app.state.pool.connection() as conn:
         await _touch_services(conn, workspace_id, [(r["service"], r["at"]) for r in rows])
         await conn.execute(
@@ -82,6 +84,12 @@ async def logs(request: Request) -> Response:
 
 
 async def _workspace(request: Request) -> UUID:
+    workspace_id = await _sender(request)
+    request.app.state.limits.ingest_requests.spend(workspace_id)
+    return workspace_id
+
+
+async def _sender(request: Request) -> UUID:
     # Takes its own short connection: a slow upload must not hold one from the pool.
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() == "bearer" and token:

@@ -3,7 +3,7 @@
 import asyncio
 import hashlib
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
@@ -26,9 +26,29 @@ _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("not a real password")
 
 
+# Each takes 64 MB while it runs, and the smallest hosts have 512.
+_hashing = asyncio.Semaphore(2)
+HASHING_WAIT = 10
+
+
+async def _hashed[T](work: Callable[..., T], *args) -> T:
+    """Argon2 is deliberately slow, so it runs in a thread, a few at a time. Don't hold a database connection
+    while waiting for it: a rush of sign-ins would take them all."""
+    try:
+        async with asyncio.timeout(HASHING_WAIT):
+            await _hashing.acquire()
+    except TimeoutError:
+        raise ApiError(
+            503, "busy", "Too many people are signing in right now. Try again in a minute"
+        ) from None
+    try:
+        return await asyncio.to_thread(work, *args)
+    finally:
+        _hashing.release()
+
+
 async def hash_password(password: str) -> str:
-    # Argon2 is deliberately slow; on the event loop it would stall every other request.
-    return await asyncio.to_thread(_hasher.hash, password)
+    return await _hashed(_hasher.hash, password)
 
 
 def _verify(password_hash: str | None, password: str) -> bool:
@@ -39,7 +59,7 @@ def _verify(password_hash: str | None, password: str) -> bool:
 
 
 async def verify_password(password_hash: str | None, password: str) -> bool:
-    return await asyncio.to_thread(_verify, password_hash, password)
+    return await _hashed(_verify, password_hash, password)
 
 
 def new_token() -> tuple[str, bytes]:

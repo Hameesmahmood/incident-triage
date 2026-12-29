@@ -8,7 +8,7 @@ class Settings:
     # Off only for local http development; browsers drop Secure cookies on plain http.
     cookie_secure: bool = True
     session_days: int = 30
-    # None means anyone signed in may start live AI runs (local use). The hosted demo sets a list.
+    # Who may start live AI runs. None means anyone signed in, which only a local app falls back to.
     live_run_emails: frozenset[str] | None = None
     # Without a key everything works except the investigations themselves.
     anthropic_api_key: str | None = field(default=None, repr=False)
@@ -20,13 +20,17 @@ class Settings:
     control_token: str | None = field(default=None, repr=False)
     # Tells which workspace the shop reports to.
     shop_ingest_token: str | None = field(default=None, repr=False)
+    # How many proxies of our own stand in front, each adding to X-Forwarded-For.
+    proxy_hops: int = 0
 
     @classmethod
     def from_env(cls) -> "Settings":
-        live = os.environ.get("LIVE_RUN_EMAILS")
+        cookie_secure = os.environ.get("COOKIE_SECURE", "1") != "0"
+        # A public host where nobody set the list must not let strangers spend the key.
+        live = os.environ.get("LIVE_RUN_EMAILS", "" if cookie_secure else None)
         return cls(
             database_url=os.environ["DATABASE_URL"],
-            cookie_secure=os.environ.get("COOKIE_SECURE", "1") != "0",
+            cookie_secure=cookie_secure,
             live_run_emails=frozenset(e.strip().lower() for e in live.split(",") if e.strip())
             if live is not None
             else None,
@@ -36,4 +40,5 @@ class Settings:
             control_token=os.environ.get("CONTROL_TOKEN") or None,
             shop_ingest_token=os.environ.get("SHOP_INGEST_TOKEN") or None,
             worker_in_api=os.environ.get("RUN_WORKER_IN_API") == "1",
+            proxy_hops=int(os.environ.get("PROXY_HOPS") or 0),
         )

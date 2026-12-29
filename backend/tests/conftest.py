@@ -10,6 +10,7 @@ from testcontainers.postgres import PostgresContainer
 from triage import auth
 from triage.app import create_app
 from triage.config import Settings
+from triage.limits import Limits
 
 # The fixture below removes its own container. The extra cleanup container only helps after a hard kill,
 # and on Docker Desktop it sometimes fails to start and takes the whole run with it.
@@ -39,6 +40,7 @@ async def app(database_url):
 
 @pytest.fixture(autouse=True)
 async def clean(database_url, app):
+    app.state.limits = Limits()
     yield
     async with await AsyncConnection.connect(database_url, autocommit=True) as conn:
         await conn.execute("TRUNCATE users, workspaces RESTART IDENTITY CASCADE")

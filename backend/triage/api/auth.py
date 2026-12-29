@@ -14,6 +14,7 @@ from triage.auth import (
     verify_password,
 )
 from triage.errors import ApiError
+from triage.limits import address
 
 router = APIRouter(prefix="/api")
 
@@ -30,10 +31,11 @@ class Login(BaseModel):
 
 
 @router.post("/auth/signup", status_code=201)
-async def signup(body: Signup, request: Request, response: Response, conn: Db):
+async def signup(body: Signup, request: Request, response: Response):
+    request.app.state.limits.signup.spend(address(request))
     password_hash = await hash_password(body.password)
     try:
-        async with conn.transaction():
+        async with request.app.state.pool.connection() as conn:
             user = await (
                 await conn.execute(
                     "INSERT INTO users (email, name, password_hash) VALUES (%s, %s, %s)"
@@ -41,22 +43,25 @@ async def signup(body: Signup, request: Request, response: Response, conn: Db):
                     [body.email.lower(), body.name, password_hash],
                 )
             ).fetchone()
+            await start_session(conn, response, request, user["id"])
     except UniqueViolation:
         raise ApiError(409, "email_taken", "An account with this email already exists") from None
-    await start_session(conn, response, request, user["id"])
     return {"user": user}
 
 
 @router.post("/auth/login")
-async def login(body: Login, request: Request, response: Response, conn: Db):
-    row = await (
-        await conn.execute(
-            "SELECT id, email, name, password_hash FROM users WHERE email = %s", [body.email.lower()]
-        )
-    ).fetchone()
+async def login(body: Login, request: Request, response: Response):
+    email, pool = body.email.lower(), request.app.state.pool
+    request.app.state.limits.login_address.spend(address(request))
+    request.app.state.limits.login_account.spend(email)
+    async with pool.connection() as conn:
+        row = await (
+            await conn.execute("SELECT id, email, name, password_hash FROM users WHERE email = %s", [email])
+        ).fetchone()
     if not await verify_password(row["password_hash"] if row else None, body.password):
         raise ApiError(401, "invalid_credentials", "Email or password is wrong")
-    await start_session(conn, response, request, row["id"])
+    async with pool.connection() as conn:
+        await start_session(conn, response, request, row["id"])
     return {"user": {k: row[k] for k in ("id", "email", "name")}}
 
 

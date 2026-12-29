@@ -8,6 +8,7 @@ from triage import errors, ingest
 from triage.api import accuracy, auth, incidents, lab, telemetry, workspaces
 from triage.config import Settings
 from triage.db import make_pool, migrate
+from triage.limits import Limits
 from triage.worker import run_loops
 
 # Browsers can't add a custom header to a cross-site request without a CORS preflight, which this API
@@ -34,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="incident-triage", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
     )
     app.state.settings = settings
+    app.state.limits = Limits()
     errors.install(app)
 
     @app.middleware("http")
