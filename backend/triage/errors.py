@@ -45,5 +45,5 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     async def http_error(_: Request, e: HTTPException):
-        type = {404: "not_found", 405: "method_not_allowed"}.get(e.status_code, "error")
+        type = {404: "not_found", 405: "method_not_allowed", 413: "too_large"}.get(e.status_code, "error")
         return JSONResponse(_body(type, str(e.detail)), status_code=e.status_code)

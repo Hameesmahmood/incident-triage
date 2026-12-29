@@ -22,8 +22,6 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
 from triage.auth import token_hash
 from triage.errors import ApiError
 
-router = APIRouter()
-
 PROTOBUF = "application/x-protobuf"
 # Before and after decompression. Small messages grow about 75 times when parsed, so 4 MB of them already
 # takes 300 MB of memory; parsing happens on the event loop, so only one body is ever in that state.
@@ -33,6 +31,8 @@ MAX_TEXT = 8_000
 MAX_ATTRIBUTES = 64
 MAX_EVENTS = 20
 CHANGE_KINDS = ("deploy", "config_change")
+
+router = APIRouter(max_body_size=MAX_BODY)
 
 # Lookups, not tuples: an OTLP enum can hold any integer.
 _KINDS = {1: "internal", 2: "server", 3: "client", 4: "producer", 5: "consumer"}
@@ -117,13 +117,9 @@ async def _body(request: Request) -> bytes:
     encoding = request.headers.get("content-encoding", "identity")
     if encoding not in ("identity", "gzip", "deflate"):
         raise ApiError(415, "unsupported_media_type", "Content-Encoding must be gzip or deflate")
-    raw = bytearray()
-    async for chunk in request.stream():
-        raw += chunk
-        if len(raw) > MAX_BODY:
-            raise ApiError(413, "too_large", f"The body is over {MAX_BODY} bytes")
+    raw = await request.body()
     if encoding == "identity":
-        return bytes(raw)
+        return raw
     # Stops at the limit instead of inflating first and checking after. 47 accepts gzip and zlib headers.
     inflater = zlib.decompressobj(wbits=47)
     try:

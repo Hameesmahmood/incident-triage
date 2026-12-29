@@ -82,7 +82,7 @@ async def update_workspace(body: WorkspaceChanges, request: Request, m: CurrentM
     now = await get_workspace(m, conn)
     # The settings form sends every field. Only what differs is a change.
     changes = {k: v for k, v in body.model_dump(exclude_none=True).items() if v != now[k]}
-    if changes.get("auto_investigate"):
+    if changes.get("auto_investigate") or changes.get("ai_daily_cap_usd", 0) > now["ai_daily_cap_usd"]:
         require_listed(request, m.user, LIVE_RUNS_LISTED)
     if changes:
         # Column names come from the model's fixed fields, never from the request.

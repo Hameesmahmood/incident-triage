@@ -126,10 +126,12 @@ async def current_user(request: Request, conn: Db) -> User:
         ).fetchone()
         if row:
             # Every route that changes something needs the caller, so this one rule covers them all.
-            if row["is_visitor"] and request.method not in SAFE_METHODS:
-                raise ApiError(
-                    403, "read_only", "This demo is read-only. Create an account to try it yourself"
-                )
+            if request.method not in SAFE_METHODS:
+                if row["is_visitor"]:
+                    raise ApiError(
+                        403, "read_only", "This demo is read-only. Create an account to try it yourself"
+                    )
+                request.app.state.limits.writes.spend(row["id"])
             return User(**row)
     raise ApiError(401, "unauthenticated", "Sign in first")
 

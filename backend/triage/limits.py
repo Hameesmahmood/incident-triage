@@ -1,5 +1,6 @@
 """How often a caller may do something, against password guessing and floods."""
 
+import hmac
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -39,7 +40,7 @@ class Limit:
             raise ApiError(
                 429,
                 "too_many_requests",
-                f"Too many attempts. Try again in {again}",
+                f"Too many requests. Try again in {again}",
                 {"retry-after": str(seconds)},
             )
 
@@ -50,12 +51,16 @@ def limit(most: int, seconds: int) -> Limit:
 
 @dataclass
 class Limits:
-    # Both, because either alone is easy to get round: many accounts from one place, or one from many.
+    # Many accounts from one place, one account from one place, and one from many places. The last is high,
+    # because whoever uses it up also keeps the owner of the account out.
     login_address: Limit = limit(60, 900)
-    login_account: Limit = limit(20, 900)
+    login_pair: Limit = limit(20, 900)
+    login_account: Limit = limit(100, 900)
     signup: Limit = limit(20, 3600)
     demo: Limit = limit(300, 3600)
     alert_test: Limit = limit(20, 3600)
+    # Everything a signed-in person changes, for each of them.
+    writes: Limit = limit(300, 3600)
     # For each workspace. The sample shop sends about 1,000 requests and 5,000 records a minute.
     ingest_requests: Limit = limit(5_000, 60)
     ingest_records: Limit = limit(200_000, 60)
@@ -64,14 +69,19 @@ class Limits:
 def address(request: Request) -> str:
     """Who is calling. Behind proxies of our own, the last ones in X-Forwarded-For are theirs to write and
     everything before is the caller's."""
-    found = request.client.host if request.client else ""
-    hops = request.app.state.settings.proxy_hops
+    peer = request.client.host if request.client else ""
+    settings = request.app.state.settings
+    hops = settings.proxy_hops
+    if settings.edge_secret:
+        given = request.headers.get("x-edge-secret", "").encode()
+        # Without the secret the web host wasn't one of them.
+        hops -= not hmac.compare_digest(given, settings.edge_secret.encode())
     forwarded = ",".join(request.headers.getlist("x-forwarded-for")).split(",")
-    if hops and len(forwarded) >= hops:
-        found = forwarded[-hops].strip()
+    found = forwarded[-hops].strip() if 0 < hops <= len(forwarded) else peer
     try:
         ip = ip_address(found)
     except ValueError:
-        return found
+        return peer
+    ip = getattr(ip, "ipv4_mapped", None) or ip
     # One caller usually holds a whole /64 of IPv6.
-    return str(ip_network((ip, 64), strict=False)) if ip.version == 6 else found
+    return str(ip_network((ip, 64), strict=False) if ip.version == 6 else ip)

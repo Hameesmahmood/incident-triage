@@ -270,18 +270,23 @@ that can't do something, `404` for another workspace's data (never a hint that i
   be `https` and must not resolve to private, loopback or link-local addresses. The name is looked up again
   for each alert, and the connection goes to the very address that was checked, with the certificate still
   checked against the name. Redirects aren't followed, and what the receiver answers isn't read.
-- Limits per address on sign-in (60 in 15 minutes), sign-up (20 an hour) and the demo (300 an hour), per
-  account on sign-in (20 in 15 minutes), and per workspace on ingest. At most two passwords are hashed at
-  a time. They count in the memory of the one API process; more processes would need a shared count.
+- Limits per address on sign-in (60 in 15 minutes), sign-up (20 an hour) and the demo (300 an hour); on
+  sign-ins to one account, 20 in 15 minutes from one address and 100 from all together; 300 changes an hour
+  per person; and per workspace on ingest. At most two passwords are hashed at a time. They count in the memory of the one API process; more processes would need a shared count.
   This closes what the first security pass (21 Dec) found open: guessing passwords without a limit, unbounded
   Argon2 work, and testing at speed which emails have accounts.
-- Ingest bodies are capped at 4 MB before and after decompression and 10,000 records.
+- Ingest bodies are capped at 4 MB before and after decompression and 10,000 records, all others at 256 KB.
+- The caller's address comes from `X-Forwarded-For`, and only as many entries of it count as there are
+  proxies of our own. The web host adds a secret to what it passes on (`EDGE_SECRET`), so a caller who goes
+  straight to the API can't pass an entry of their own off as the web host's.
 - Hosted demo: visitors open a read-only demo workspace with recorded investigations. They share one account,
   whose every change is refused before a route sees it. Live AI runs, alerts and
   new ingest tokens are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), and AI runs also
-  stay within the workspace cap and a global daily cap. Everyone else can sign up and look around, but
-  can't spend the key or fill the database.
-- `security-audit` skill pass before shipping.
+  stay within the workspace cap, which only they can raise, and a global daily cap. Nobody can sign up with a
+  listed address, because addresses aren't verified by email. Everyone else can sign up and look around, but
+  can't spend the key or send telemetry.
+- Reviewed on 21 and 29 Dec with the `security-audit` skill. Left open on purpose: someone with a whole /48 of
+  IPv6 counts as many addresses, and a bare link in an alert to Slack stays clickable.
 
 ## The web app
 

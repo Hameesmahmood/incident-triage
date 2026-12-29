@@ -1,3 +1,6 @@
+from dataclasses import replace
+
+
 async def test_signup_starts_a_session(client):
     c = client()
     r = await c.post(
@@ -20,6 +23,20 @@ async def test_signup_rejects_duplicates_and_weak_passwords(client):
     r = await client().post("/api/auth/signup", json={**body, "email": "b@example.com", "password": "short"})
     assert r.status_code == 400
     assert r.json()["error"]["fields"][0]["field"] == "password"
+
+
+async def test_nobody_can_sign_up_as_a_listed_account(app, client):
+    # Addresses aren't checked by email, so whoever took a listed one first would get what it may do.
+    original = app.state.settings
+    body = {"name": "A", "password": "correct horse 1"}
+    try:
+        app.state.settings = replace(original, live_run_emails=frozenset(["ada@example.com"]))
+        r = await client().post("/api/auth/signup", json={**body, "email": "Ada@example.com"})
+        assert (r.status_code, r.json()["error"]["type"]) == (409, "email_taken")
+        r = await client().post("/api/auth/signup", json={**body, "email": "bob@example.com"})
+        assert r.status_code == 201
+    finally:
+        app.state.settings = original
 
 
 async def test_login_gives_one_answer_for_wrong_password_and_unknown_email(client):

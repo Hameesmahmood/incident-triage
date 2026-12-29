@@ -32,7 +32,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await asyncio.gather(loops, return_exceptions=True)
 
     app = FastAPI(
-        title="incident-triage", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json"
+        title="incident-triage",
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        openapi_url="/api/openapi.json",
+        max_body_size=256_000,  # telemetry has a larger limit of its own
     )
     app.state.settings = settings
     app.state.limits = Limits()

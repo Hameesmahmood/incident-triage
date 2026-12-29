@@ -5,11 +5,12 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from fastapi import Request
 
 from tests.telemetry import Telemetry
 from triage import auth
 from triage.config import Settings
-from triage.limits import Limit, Limits
+from triage.limits import Limit, Limits, address
 
 
 @pytest.fixture
@@ -25,16 +26,25 @@ def _login(client, email="a@example.com", password="nope nope 1", **headers):  #
     return client().post("/api/auth/login", json={"email": email, "password": password}, headers=headers)
 
 
-async def test_guessing_one_accounts_password_is_stopped(client, limits):
+async def test_guessing_one_accounts_password_is_stopped(app, client, limits):
     account = {"email": "a@example.com", "name": "A", "password": "correct horse 1"}
     await client().post("/api/auth/signup", json=account)
-    limits.login_account.most = 3
+    app.state.settings = replace(app.state.settings, proxy_hops=1)
+    limits.login_pair.most, limits.login_account.most = 3, 5
     assert [(await _login(client)).status_code for _ in range(3)] == [401] * 3
     # Refused even with the right password, or the refusal would say which guess was right.
     r = await _login(client, "A@Example.com", "correct horse 1")
     assert (r.status_code, r.json()["error"]["type"]) == (429, "too_many_requests")
-    assert 0 < int(r.headers["retry-after"]) <= limits.login_account.seconds
+    assert 0 < int(r.headers["retry-after"]) <= limits.login_pair.seconds
     assert (await _login(client, "b@example.com")).status_code == 401  # others aren't held up
+
+    # The owner of the account isn't locked out from elsewhere, until many places together try it too often.
+    async def elsewhere(n: int, password: str) -> int:
+        headers = {"x-forwarded-for": f"198.51.100.{n}"}
+        return (await _login(client, "a@example.com", password, **headers)).status_code
+
+    assert await elsewhere(1, "correct horse 1") == 200
+    assert [await elsewhere(n, "wrong again") for n in (2, 3)] == [401, 429]
 
 
 async def test_one_address_can_not_try_many_accounts(app, client, limits):
@@ -50,6 +60,42 @@ async def test_one_address_can_not_try_many_accounts(app, client, limits):
     assert await attempt(4, "198.51.100.1") == 401
     # A network usually has at least a /64 of IPv6 addresses to itself.
     assert [await attempt(n, f"2001:db8:0:1::{n}") for n in (5, 6, 7)] == [401, 401, 429]
+
+
+def _from(app, hops: int, peer: str = "192.0.2.1", **headers) -> str:
+    app.state.settings = replace(app.state.settings, proxy_hops=hops, edge_secret="from the web host")  # noqa: S106
+    raw = [(k.replace("_", "-").encode(), v.encode()) for k, v in headers.items()]
+    return address(Request({"type": "http", "app": app, "headers": raw, "client": (peer, 1)}))
+
+
+def test_calling_the_backend_past_the_web_host_does_not_let_a_caller_choose_an_address(app, limits):
+    # Through the web host: it writes the caller, and the backend's own host adds the web host's address.
+    through = {"x_forwarded_for": "203.0.113.7, 192.0.2.9", "x_edge_secret": "from the web host"}
+    assert _from(app, 2, **through) == "203.0.113.7"
+    # Straight to the backend there is one proxy less, so the first entry is the caller's own invention.
+    for wrong in ({}, {"x_edge_secret": "a guess"}, {"x_edge_secret": "ü"}):
+        assert _from(app, 2, x_forwarded_for="203.0.113.7, 198.51.100.4", **wrong) == "198.51.100.4"
+    assert _from(app, 1, x_forwarded_for="203.0.113.7") == "192.0.2.1"
+    # Not an address at all: long made-up ones would fill the memory.
+    assert _from(app, 2, x_forwarded_for="x" * 5000) == "192.0.2.1"
+    assert _from(app, 2, x_forwarded_for="::ffff:198.51.100.4") == "198.51.100.4"
+
+
+async def test_bodies_and_changes_have_limits(client, signed_up, limits):
+    ada = await signed_up()
+    big = {"email": "a@example.com", "password": "x" * 300_000}
+    assert (await client().post("/api/auth/login", json=big)).status_code == 413
+
+    async def unknown_length():
+        for _ in range(5):
+            yield b"x" * 100_000
+
+    r = await client().post("/api/auth/login", content=unknown_length())
+    assert (r.status_code, r.json()["error"]["type"]) == (413, "too_large")
+    limits.writes.most = 2
+    codes = [(await ada.post("/api/workspaces", json={"name": f"{n}"})).status_code for n in range(3)]
+    assert codes == [201, 201, 429]
+    assert (await ada.get("/api/me")).status_code == 200
 
 
 async def test_accounts_and_telemetry_have_limits_too(client, shop, limits):

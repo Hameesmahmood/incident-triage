@@ -30,10 +30,17 @@ class Login(BaseModel):
     password: str = Field(max_length=256)
 
 
+def _taken() -> ApiError:
+    return ApiError(409, "email_taken", "An account with this email already exists")
+
+
 @router.post("/auth/signup", status_code=201)
 async def signup(body: Signup, request: Request, response: Response):
     request.app.state.limits.signup.spend(address(request))
     password_hash = await hash_password(body.password)
+    # Addresses aren't checked by email, so whoever signed up with a listed one would get what it may do.
+    if body.email.lower() in (request.app.state.settings.live_run_emails or ()):
+        raise _taken()
     try:
         async with request.app.state.pool.connection() as conn:
             user = await (
@@ -45,15 +52,17 @@ async def signup(body: Signup, request: Request, response: Response):
             ).fetchone()
             await start_session(conn, response, request, user["id"])
     except UniqueViolation:
-        raise ApiError(409, "email_taken", "An account with this email already exists") from None
+        raise _taken() from None
     return {"user": user}
 
 
 @router.post("/auth/login")
 async def login(body: Login, request: Request, response: Response):
     email, pool = body.email.lower(), request.app.state.pool
-    request.app.state.limits.login_address.spend(address(request))
-    request.app.state.limits.login_account.spend(email)
+    limits, caller = request.app.state.limits, address(request)
+    limits.login_address.spend(caller)
+    limits.login_pair.spend((email, caller))
+    limits.login_account.spend(email)
     async with pool.connection() as conn:
         row = await (
             await conn.execute("SELECT id, email, name, password_hash FROM users WHERE email = %s", [email])

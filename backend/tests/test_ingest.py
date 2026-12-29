@@ -156,6 +156,9 @@ async def test_ingest_refuses_bad_tokens_and_bad_bodies(shop):
     assert await status(content=b"\xff\xff not protobuf") == 400
     assert await status(**{"content-encoding": "gzip"}) == 400
     assert await status(**{"content-type": "application/json"}) == 415
+    large = one_span()  # more than the rest of the app accepts
+    large.resource_spans[0].scope_spans[0].spans[0].name = "x" * 1_000_000
+    assert await status(content=large.SerializeToString()) == 200
     assert await status(content=b"x" * 5_000_000) == 413
     bomb = gzip.compress(b"\0" * 50_000_000)
     assert await status(content=bomb, **{"content-encoding": "gzip"}) == 413
