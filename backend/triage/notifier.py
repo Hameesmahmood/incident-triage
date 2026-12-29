@@ -77,7 +77,11 @@ async def notify(pool: AsyncConnectionPool, app_url: str) -> None:
     async with pool.connection() as conn:
         due = await (await conn.execute(_CLAIM)).fetchall()
     if due:
-        async with httpx.AsyncClient(timeout=None, trust_env=False, transport=_transport) as client:  # noqa: S113
+        # The pool knows a connection by its address only. Kept open, one that was checked for one name could
+        # be used for another at the same address.
+        once = httpx.Limits(max_keepalive_connections=0)
+        client = httpx.AsyncClient(timeout=None, trust_env=False, limits=once, transport=_transport)  # noqa: S113
+        async with client:
             await asyncio.gather(*(_send(pool, client, app_url, alert) for alert in due))
 
 

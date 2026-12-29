@@ -79,9 +79,11 @@ async def get_workspace(m: CurrentMember, conn: Db):
 @router.patch("/workspaces/{ws}")
 async def update_workspace(body: WorkspaceChanges, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
-    if body.auto_investigate:
+    now = await get_workspace(m, conn)
+    # The settings form sends every field. Only what differs is a change.
+    changes = {k: v for k, v in body.model_dump(exclude_none=True).items() if v != now[k]}
+    if changes.get("auto_investigate"):
         require_listed(request, m.user, LIVE_RUNS_LISTED)
-    changes = body.model_dump(exclude_none=True)
     if changes:
         # Column names come from the model's fixed fields, never from the request.
         sets = ", ".join(f"{k} = %s" for k in changes)
@@ -104,8 +106,8 @@ async def read_audit_log(
     m.require("admin")
     rows = await (
         await conn.execute(
-            "SELECT a.id, a.created_at AS at, u.name AS actor, a.action, a.detail, t.name AS member"
-            " FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id"
+            "SELECT a.id, a.created_at AS at, a.actor_id, u.name AS actor, a.action, a.detail,"
+            " t.name AS member FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id"
             " LEFT JOIN users t ON t.id = (a.detail ->> 'user_id')::uuid"
             " WHERE a.workspace_id = %s AND (%s::bigint IS NULL OR a.id < %s) ORDER BY a.id DESC LIMIT %s",
             [m.workspace_id, cursor, cursor, limit + 1],

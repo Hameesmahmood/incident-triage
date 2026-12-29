@@ -152,3 +152,23 @@ async def test_admins_can_read_who_changed_what(signed_up):
     ]
     assert rest.json()["next_cursor"] is None
     assert (await bob.get(f"{path}/audit-log")).status_code == 403
+
+
+async def test_the_audit_log_tells_a_real_change_from_a_form_saved_as_it_was(signed_up):
+    owner, bob = await signed_up(), await signed_up("Bob")
+    ws = await _workspace(owner)
+    await _join(owner, bob, ws, "responder")
+    path = f"/api/workspaces/{ws}"
+    now = (await owner.get(path)).json()
+    form = {k: now[k] for k in ("name", "ai_daily_cap_usd", "auto_investigate")}
+    await owner.patch(path, json=form)
+    await owner.patch(path, json=form | {"ai_daily_cap_usd": "3.50"})
+    token = (await owner.post(f"{path}/ingest-tokens", json={"name": "Shop"})).json()
+    await owner.delete(f"{path}/ingest-tokens/{token['id']}")
+    await bob.delete(f"{path}/members/{bob.user['id']}")
+
+    left, revoked, _, updated, joined, *_ = (await owner.get(f"{path}/audit-log")).json()["entries"]
+    assert (left["action"], left["actor_id"]) == ("member.removed", left["detail"]["user_id"])
+    assert revoked["detail"]["name"] == "Shop"
+    assert updated["detail"] == {"ai_daily_cap_usd": "3.50"}
+    assert joined["action"] == "invite.accepted"

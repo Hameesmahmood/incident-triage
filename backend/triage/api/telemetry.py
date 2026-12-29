@@ -50,14 +50,16 @@ async def list_ingest_tokens(m: CurrentMember, conn: Db):
 @router.delete("/ingest-tokens/{token_id}", status_code=204)
 async def revoke_ingest_token(token_id: UUID, m: CurrentMember, conn: Db):
     m.require("admin")
-    cur = await conn.execute(
-        "UPDATE ingest_tokens SET revoked_at = now()"
-        " WHERE id = %s AND workspace_id = %s AND revoked_at IS NULL",
-        [token_id, m.workspace_id],
-    )
-    if cur.rowcount == 0:
+    revoked = await (
+        await conn.execute(
+            "UPDATE ingest_tokens SET revoked_at = now()"
+            " WHERE id = %s AND workspace_id = %s AND revoked_at IS NULL RETURNING name",
+            [token_id, m.workspace_id],
+        )
+    ).fetchone()
+    if revoked is None:
         raise not_found("Ingest token")
-    await audit(conn, m, "ingest_token.revoked", token_id=token_id)
+    await audit(conn, m, "ingest_token.revoked", token_id=token_id, name=revoked["name"])
 
 
 @router.get("/services")
