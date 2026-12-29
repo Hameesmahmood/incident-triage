@@ -23,10 +23,30 @@ count, next to how the agent and a set of plain rules did on recorded failures.
 
 Investigations start by hand, because each one costs a few cents. In **Settings** a workspace can turn on
 automatic ones, and set the most to spend in a day ($2.00 to start with). Settings also has members,
-invite links, and tokens for sending telemetry from your own services over OpenTelemetry.
+invite links, tokens for sending telemetry from your own services over OpenTelemetry, alerts to Slack or
+a signed webhook ([Standard Webhooks](https://www.standardwebhooks.com)), and an audit log of who changed what.
+
+Logs and traces are deleted after 7 days. Incidents, and what an investigation found, are kept.
+
+To add the read-only demo that visitors open without an account, with eleven recorded failures and
+their investigations:
+
+```sh
+docker compose run --rm seed python -m triage.seed_demo
+```
 
 `python3 shop/check_faults.py` runs all ten in turn and checks that their symptoms reach the app, that
 the shop recovers, and that nothing in the telemetry names the answer.
+
+When it runs somewhere public, these settings matter. The backend reads them from its environment:
+
+| Setting | What it does |
+| --- | --- |
+| `APP_URL` | Where people open the app. Links in alerts start with it. |
+| `LIVE_RUN_EMAILS` | The accounts, separated by commas, that may start investigations, connect systems and add alerts. Unset, nobody may, unless `COOKIE_SECURE=0`. |
+| `AI_DAILY_CAP_USD` | The most all workspaces together may spend on AI in a day (UTC). |
+| `PROXY_HOPS` | How many proxies stand in front and add to `X-Forwarded-For`. The limits on sign-ins and sign-ups count by the address this gives. |
+| `RUN_WORKER_IN_API=1` | Runs the detector, the investigator, the alerts and the cleanup inside the API, for hosts that give one process. |
 
 How the agent is measured, and how to run that: [eval/README.md](eval/README.md).
 

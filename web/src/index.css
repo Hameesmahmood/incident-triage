@@ -125,7 +125,7 @@ td.end { text-align: right; padding-inline-end: 0; }
 .shell > main { inline-size: 100%; max-inline-size: 88rem; padding: 1.5rem 2rem 4rem; }
 .shell > main > h1 { margin-block-end: 1rem; }
 .shell > main > .scope:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; margin-block-end: 1.25rem; }
-.scope > p { max-inline-size: none; }
+.scope > p { flex: 1 1 20rem; max-inline-size: none; }
 .lead { margin-block-end: 1.25rem; }
 .skip { position: absolute; inset-block-start: -4rem; z-index: 5; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:focus { inset-block-start: 0; }
@@ -369,6 +369,7 @@ dl.facts dt { color: var(--quiet); }
 .row .field { flex: 0 1 24rem; }
 .saved { color: var(--good); font-weight: 600; }
 .audit { max-inline-size: 56rem; }
+.audit time { white-space: nowrap; }
 .sure { display: inline-flex; flex-wrap: wrap; justify-content: end; gap: 0.5rem; }
 .secret { display: grid; justify-items: start; gap: 0.6rem; padding: 1rem 1.25rem; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); }
 .secret pre { inline-size: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }

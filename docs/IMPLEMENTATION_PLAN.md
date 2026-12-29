@@ -95,8 +95,10 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 - **The 7-day cleanup leaves recordings alone.** It goes by the age of the telemetry, and theirs is kept.
 - **Recording takes real time,** about 2.5 minutes each, so several copies of the shop run side by side,
   each reporting to its own workspace. 60 recordings: 20 for the dev set, 40 for the test set.
-- **The hosted demo is loaded with a selection of recordings** and the investigations already run on them. The live
-  Lab, with the real shop breaking, runs locally (and in the demo video).
+- **The hosted demo holds eleven live runs** from 23 December, one or two of each failure, with what the
+  investigator found. They ran minutes apart, so each was moved to a day of its own; apart from
+  those dates and the ids, nothing in them was changed. `eval/export_demo.py` writes the file and `python -m triage.seed_demo` loads it. The live Lab,
+  with the real shop breaking, runs locally (and in the demo video).
 
 ## The ten failure types (ground truth)
 
@@ -155,7 +157,8 @@ or an investigation are reached only through it.
 - `investigations` (status, model, the window it may read, tokens, cost, and the diagnosis: category,
   summary, evidence, confidence, suggested fix), `investigation_steps` (tool, input, output, what its short
   names stand for, duration), `feedback`.
-- `alert_channels`, `alert_outbox` (delivery attempts, next try).
+- `alert_channels`, `alert_outbox` (tries left, next try, how it went). A trigger on `incident_events` fills
+  the outbox in the same transaction, so an incident can't open without its alert being queued.
 - `audit_log` for membership, token and settings changes.
 - `injections`: what the Lab injected, when, with which seed. The ground truth, kept apart from
   anything the agent can read.
@@ -247,6 +250,8 @@ JSON over HTTPS, cookie sessions, workspace in the path.
 | `POST /api/workspaces/{ws}/incidents/{id}/comments`, `/feedback` | collaboration and correction |
 | `GET /api/workspaces/{ws}/traces/{trace_id}`, `/logs?…` | evidence viewers |
 | `GET/POST/DELETE /api/workspaces/{ws}/alert-channels`, `POST …/{id}/test` | alerts |
+| `GET /api/workspaces/{ws}/audit-log?cursor=` | who changed people, access and settings |
+| `GET /api/auth/demo`, `POST /api/auth/demo` | whether there is a demo, and opening it as the visitor |
 | `POST /api/workspaces/{ws}/lab/injections`, `GET …/lab/injections` | the Lab |
 | `GET /api/workspaces/{ws}/accuracy` | suite and feedback results |
 | `POST /v1/traces`, `POST /v1/logs` | OTLP/HTTP ingest, `Authorization: Bearer <ingest token>` |
@@ -262,13 +267,17 @@ that can't do something, `404` for another workspace's data (never a hint that i
   each route refuses another workspace's ids.
 - Ingest tokens and invite tokens stored hashed; shown once.
 - Webhooks signed with HMAC-SHA256 and a timestamp; Slack URLs treated as secrets. Webhook URLs must
-  be `https` and must not resolve to private, loopback or link-local addresses (checked at send time,
-  not only when saved).
-- Rate limits on login, signup and ingest. The first security pass (21 Dec) found these open: no
-  attempt limit on login (medium), unbounded Argon2 work from signup and login (low; also cap
-  concurrent hashing), and signup's "email taken" answer revealing accounts (low; slowed by the limit).
+  be `https` and must not resolve to private, loopback or link-local addresses. The name is looked up again
+  for each alert, and the connection goes to the very address that was checked, with the certificate still
+  checked against the name. Redirects aren't followed, and what the receiver answers isn't read.
+- Limits per address on sign-in (60 in 15 minutes), sign-up (20 an hour) and the demo (300 an hour), per
+  account on sign-in (20 in 15 minutes), and per workspace on ingest. At most two passwords are hashed at
+  a time. They count in the memory of the one API process; more processes would need a shared count.
+  This closes what the first security pass (21 Dec) found open: guessing passwords without a limit, unbounded
+  Argon2 work, and testing at speed which emails have accounts.
 - Ingest bodies are capped at 4 MB before and after decompression and 10,000 records.
-- Hosted demo: visitors open a read-only demo workspace with recorded investigations. Live AI runs and
+- Hosted demo: visitors open a read-only demo workspace with recorded investigations. They share one account,
+  whose every change is refused before a route sees it. Live AI runs, alerts and
   new ingest tokens are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), and AI runs also
   stay within the workspace cap and a global daily cap. Everyone else can sign up and look around, but
   can't spend the key or fill the database.

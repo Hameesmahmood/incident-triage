@@ -284,6 +284,8 @@ and log lines fill with `--chosen` on hover. Number columns align right. An inci
 
 `--surface`, a 1px `--line` border and 6px corners. Used for the chart, comments and the "Was this the cause?" question.
 A running failure in the Lab uses `--bad-wash` with a `--bad` border, and a new secret has an `--edge` border.
+A notice (`.scope`) has 5px corners and ordinary text, with its link at the end: the line over the demo, and where logs
+were deleted. Whether an alert arrived uses the same check, cross and words as a verdict.
 
 ### The record
 

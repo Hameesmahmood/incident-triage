@@ -34,6 +34,9 @@ Don't run anything heavy meanwhile: a starved shop has real failures of its own.
 for that afterwards, and for anything in a recording that gives the answer away. Its limits were chosen after
 seeing some dev recordings and before looking at the test set.
 
+The app's hosted demo is made from other runs, live ones of 23 December: `eval/export_demo.py` writes them to
+`backend/triage/demo.jsonl.xz`. They aren't part of any score here.
+
 ## Running the suite
 
 ```sh
