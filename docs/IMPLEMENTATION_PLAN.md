@@ -285,8 +285,9 @@ that can't do something, `404` for another workspace's data (never a hint that i
   stay within the workspace cap, which only they can raise, and a global daily cap. Nobody can sign up with a
   listed address, because addresses aren't verified by email. Everyone else can sign up and look around, but
   can't spend the key or send telemetry.
-- Reviewed on 21 and 29 Dec with the `security-audit` skill. Left open on purpose: someone with a whole /48 of
-  IPv6 counts as many addresses, and a bare link in an alert to Slack stays clickable.
+- Reviewed on 21 and 29 Dec with the `security-audit` skill. Left open on purpose: five
+  addresses together can still use up one account's sign-ins for 15 minutes, someone with a whole /48 of IPv6
+  counts as many addresses, and a bare link in an alert to Slack stays clickable.
 
 ## The web app
 
