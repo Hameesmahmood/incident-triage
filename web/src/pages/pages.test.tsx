@@ -267,7 +267,7 @@ test('incidents are searched by words that stay in the address', async () => {
 })
 
 test('an alert channel shows its secret once, and a test says how it went', async () => {
-  const channel = { id: 'c1', kind: 'webhook', name: 'Pager', host: 'hooks.example.com', created_at: '2026-12-29T10:00:00Z', last: null as object | null }
+  const channel = { id: 'c1', kind: 'webhook', name: 'Pager', host: 'hooks.example.com', created_at: '2026-12-29T10:00:00Z', added_by: 'Ada', last: null as object | null }
   let channels: object[] = []
   const at = '2026-12-29T10:01:00Z'
   open(
@@ -299,6 +299,7 @@ test('an alert channel shows its secret once, and a test says how it went', asyn
   await screen.findByText('whsec_abc')
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ kind: 'webhook', name: 'Pager', url: 'https://hooks.example.com/x' })
   const row = (await screen.findByText('Pager')).closest('tr')!
+  expect(row).toHaveTextContent('hooks.example.com, added by Ada')
   expect(row).toHaveTextContent('Nothing sent yet')
   fireEvent.click(within(row).getByRole('button', { name: 'Send a test' }))
   await waitFor(() => expect(row).toHaveTextContent('Sending the test'))

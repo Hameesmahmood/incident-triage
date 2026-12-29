@@ -262,3 +262,6 @@ async def test_who_may_add_a_channel(app, shop, receiver, signed_up):
         app.state.settings = original
     codes = [(await add(shop)).status_code for _ in range(11)]
     assert codes == [201] * 10 + [409]
+    # A channel outlives the membership of whoever added it, so the list says who that was.
+    channels = (await shop.get(f"{shop.ws}/alert-channels")).json()
+    assert {c["added_by"] for c in channels} == {shop.user["name"]}

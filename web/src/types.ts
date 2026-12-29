@@ -158,6 +158,7 @@ export type Channel = {
   name: string
   host: string
   created_at: string
+  added_by: string | null
   last: { at: string; sent: boolean; error: string | null; test: boolean; next_try: string | null } | null
 }
 

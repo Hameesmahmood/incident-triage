@@ -48,12 +48,12 @@ async def list_channels(m: CurrentMember, conn: Db):
     """Each with how its latest alert went. Of the address only the host: the rest can be a secret."""
     m.require("admin")
     cur = await conn.execute(
-        "SELECT c.id, c.kind, c.name, c.url, c.created_at, (SELECT jsonb_build_object("
+        "SELECT c.id, c.kind, c.name, c.url, c.created_at, u.name AS added_by, (SELECT jsonb_build_object("
         " 'at', coalesce(o.sent_at, o.created_at), 'sent', o.sent_at IS NOT NULL, 'error', o.error,"
         " 'test', o.event_id IS NULL, 'next_try', CASE WHEN o.sent_at IS NULL AND o.tries_left > 0"
         " THEN o.next_try END) FROM alert_outbox o WHERE o.channel_id = c.id"
-        " ORDER BY o.created_at DESC LIMIT 1) AS last FROM alert_channels c WHERE c.workspace_id = %s"
-        " ORDER BY c.created_at",
+        " ORDER BY o.created_at DESC LIMIT 1) AS last FROM alert_channels c"
+        " LEFT JOIN users u ON u.id = c.created_by WHERE c.workspace_id = %s ORDER BY c.created_at",
         [m.workspace_id],
     )
     channels = await cur.fetchall()

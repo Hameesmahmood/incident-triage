@@ -77,7 +77,10 @@ export default function Alerts() {
               <tr key={c.id}>
                 <td>
                   {c.name}
-                  <small>{c.kind === 'slack' ? 'Slack' : c.host}</small>
+                  <small>
+                    {c.kind === 'slack' ? 'Slack' : c.host}
+                    {c.added_by && `, added by ${c.added_by}`}
+                  </small>
                 </td>
                 <td>
                   <Latest of={c.last} />
