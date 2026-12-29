@@ -117,12 +117,14 @@ async def read_audit_log(
 
 @router.get("/workspaces/{ws}/members")
 async def list_members(m: CurrentMember, conn: Db):
+    """Addresses are for those who manage people. The rest see names, and their own."""
     return await (
         await conn.execute(
-            "SELECT u.id, u.email, u.name, ms.role::text AS role, ms.created_at AS joined_at"
+            "SELECT u.id, CASE WHEN %s OR u.id = %s THEN u.email END AS email, u.name,"
+            " ms.role::text AS role, ms.created_at AS joined_at"
             " FROM memberships ms JOIN users u ON u.id = ms.user_id WHERE ms.workspace_id = %s"
             " ORDER BY array_position(enum_range(NULL::member_role), ms.role) DESC, u.name",
-            [m.workspace_id],
+            [role_at_least(m.role, "admin"), m.user.id, m.workspace_id],
         )
     ).fetchall()
 

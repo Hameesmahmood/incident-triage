@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import anthropic
 import httpx2
@@ -200,6 +201,38 @@ async def test_the_daily_cap_stops_a_run_before_it_spends(app, shop, incident):
     assert model.requests == []
 
 
+async def test_the_whole_apps_cap_stops_a_run_before_it_starts(app, shop, incident):
+    model = Model()
+    spent = Decimal("1.00")
+    async with app.state.pool.connection() as conn:
+        # Another workspace spent this today, and more yesterday.
+        other = await (
+            await conn.execute("INSERT INTO workspaces (name) VALUES ('x') RETURNING id")
+        ).fetchone()
+        for days, cost in ((0, spent), (1, Decimal(50))):
+            await conn.execute(
+                "WITH i AS (INSERT INTO incidents (workspace_id, title, severity, opened_at, last_signal_at)"
+                " VALUES (%(ws)s, 'x', 'minor', now(), now()) RETURNING id)"
+                " INSERT INTO investigations"
+                " (workspace_id, incident_id, status, window_start, started_at, cost_usd) SELECT"
+                " %(ws)s, id, 'diagnosed', now(), now() - %(days)s * interval '1 day', %(cost)s FROM i",
+                {"ws": other["id"], "days": days, "cost": cost},
+            )
+    cap = spent + loop.MAX_COST - Decimal("0.01")
+    assert await investigate_next(app.state.pool, model.client, MODEL, cap)
+    found = (await shop.get(f"{shop.ws}/incidents/{incident['id']}")).json()
+    [run] = found["investigations"]
+    assert (run["status"], run["cost_usd"]) == ("failed", 0) and f"${cap}" in run["reason"]
+    assert found["events"][-1]["kind"] == "investigated"
+    # It is over, so it can be asked for again, and with room to spend it runs.
+    assert (await shop.post(f"{shop.ws}/incidents/{incident['id']}/investigations")).status_code == 201
+    model.replies.append(
+        says(uses("submit_diagnosis", DIAGNOSIS | {"category": "inconclusive", "evidence": []}))
+    )
+    assert await investigate_next(app.state.pool, model.client, MODEL, spent + loop.MAX_COST)
+    assert len(model.requests) == 1
+
+
 async def test_the_deadline(app, shop, incident, monkeypatch):
     monkeypatch.setattr(loop, "DEADLINE_SECONDS", 0)
     result = await run(app, shop, Model())
@@ -214,3 +247,4 @@ async def test_an_abandoned_run_is_failed_and_not_paid_for_twice(app, shop, inci
     assert not await investigate_next(app.state.pool, Model().client, MODEL)
     detail = (await shop.get(f"{shop.ws}/incidents/{incident['id']}")).json()
     assert detail["investigations"][0]["status"] == "failed"
+    assert detail["events"][-1]["kind"] == "investigated"

@@ -1,2 +1,6 @@
 extend = "../backend/pyproject.toml"
 src = ["."]
+
+[lint.per-file-ignores]
+# Its queries are joined from fixed pieces.
+"export_demo.py" = ["S608"]

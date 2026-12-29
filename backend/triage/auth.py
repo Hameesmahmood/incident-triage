@@ -20,6 +20,7 @@ from triage.errors import ApiError, not_found
 SESSION_COOKIE = "session"
 LIVE_RUNS_LISTED = "This demo only runs live investigations for listed accounts"
 ROLES = ("viewer", "responder", "admin", "owner")
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 _hasher = PasswordHasher()
 # Verified against when the email is unknown, so a login takes the same time either way.
@@ -92,6 +93,7 @@ class User:
     id: UUID
     email: str
     name: str
+    is_visitor: bool
 
 
 async def start_session(conn: AsyncConnection, response: Response, request: Request, user_id: UUID) -> None:
@@ -117,12 +119,17 @@ async def current_user(request: Request, conn: Db) -> User:
     if token:
         row = await (
             await conn.execute(
-                "SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id"
+                "SELECT u.id, u.email, u.name, u.is_visitor FROM sessions s JOIN users u ON u.id = s.user_id"
                 " WHERE s.token_hash = %s AND s.expires_at > now()",
                 [token_hash(token)],
             )
         ).fetchone()
         if row:
+            # Every route that changes something needs the caller, so this one rule covers them all.
+            if row["is_visitor"] and request.method not in SAFE_METHODS:
+                raise ApiError(
+                    403, "read_only", "This demo is read-only. Create an account to try it yourself"
+                )
             return User(**row)
     raise ApiError(401, "unauthenticated", "Sign in first")
 
@@ -149,10 +156,14 @@ def require_listed(request: Request, user: User, message: str) -> None:
 
 
 async def member(ws: UUID, user: CurrentUser, conn: Db) -> Member:
-    """The caller's membership of the workspace in the path. Outsiders get 404, not 403: ids leak nothing."""
+    """The caller's membership of the workspace in the path. Outsiders get 404, not 403: ids leak nothing.
+    Everyone may look at a demo workspace, without becoming a member that others see."""
     row = await (
         await conn.execute(
-            "SELECT role::text FROM memberships WHERE workspace_id = %s AND user_id = %s", [ws, user.id]
+            "SELECT coalesce(m.role::text, 'viewer') AS role FROM workspaces w LEFT JOIN memberships m"
+            " ON m.workspace_id = w.id AND m.user_id = %s"
+            " WHERE w.id = %s AND (w.is_demo OR m.role IS NOT NULL)",
+            [user.id, ws],
         )
     ).fetchone()
     if row is None:

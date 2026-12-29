@@ -54,6 +54,7 @@ class Limits:
     login_address: Limit = limit(60, 900)
     login_account: Limit = limit(20, 900)
     signup: Limit = limit(20, 3600)
+    demo: Limit = limit(300, 3600)
     # For each workspace. The sample shop sends about 1,000 requests and 5,000 records a minute.
     ingest_requests: Limit = limit(5_000, 60)
     ingest_records: Limit = limit(200_000, 60)

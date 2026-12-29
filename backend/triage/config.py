@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,8 @@ class Settings:
     # Without a key everything works except the investigations themselves.
     anthropic_api_key: str | None = field(default=None, repr=False)
     agent_model: str = "claude-sonnet-5-6"
+    # The most to spend on AI in a day (UTC) in all workspaces together, on top of each one's own limit.
+    ai_daily_cap_usd: Decimal | None = None
     # For hosts that give one process: the worker's loops run inside the api.
     worker_in_api: bool = False
     # Where the sample shop's control service is, for the Lab. Without them there is no Lab.
@@ -36,6 +39,7 @@ class Settings:
             else None,
             anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
             agent_model=os.environ.get("AGENT_MODEL") or cls.agent_model,
+            ai_daily_cap_usd=Decimal(cap) if (cap := os.environ.get("AI_DAILY_CAP_USD")) else None,
             control_url=os.environ.get("CONTROL_URL") or None,
             control_token=os.environ.get("CONTROL_TOKEN") or None,
             shop_ingest_token=os.environ.get("SHOP_INGEST_TOKEN") or None,

@@ -33,7 +33,7 @@ build-backend = "setuptools.build_meta"
 include = ["triage*"]
 
 [tool.setuptools.package-data]
-triage = ["migrations/*.sql", "suite.json"]
+triage = ["migrations/*.sql", "suite.json", "demo.jsonl.xz"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

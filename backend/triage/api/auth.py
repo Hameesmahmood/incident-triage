@@ -13,7 +13,7 @@ from triage.auth import (
     token_hash,
     verify_password,
 )
-from triage.errors import ApiError
+from triage.errors import ApiError, not_found
 from triage.limits import address
 
 router = APIRouter(prefix="/api")
@@ -65,6 +65,24 @@ async def login(body: Login, request: Request, response: Response):
     return {"user": {k: row[k] for k in ("id", "email", "name")}}
 
 
+_VISITOR = "SELECT id FROM users WHERE is_visitor"
+
+
+@router.get("/auth/demo")
+async def has_demo(conn: Db):
+    return {"available": await (await conn.execute(_VISITOR)).fetchone() is not None}
+
+
+@router.post("/auth/demo", status_code=204)
+async def open_demo(request: Request, response: Response, conn: Db):
+    """Sign in as the visitor, whom everyone shares and who can't change anything."""
+    request.app.state.limits.demo.spend(address(request))
+    visitor = await (await conn.execute(_VISITOR)).fetchone()
+    if visitor is None:
+        raise not_found("Demo")
+    await start_session(conn, response, request, visitor["id"])
+
+
 @router.post("/auth/logout", status_code=204)
 async def logout(request: Request, response: Response, conn: Db):
     if token := request.cookies.get(SESSION_COOKIE):
@@ -76,8 +94,9 @@ async def logout(request: Request, response: Response, conn: Db):
 async def me(user: CurrentUser, conn: Db):
     workspaces = await (
         await conn.execute(
-            "SELECT w.id, w.name, m.role::text AS role, w.is_demo FROM memberships m"
-            " JOIN workspaces w ON w.id = m.workspace_id WHERE m.user_id = %s ORDER BY w.name",
+            "SELECT w.id, w.name, coalesce(m.role::text, 'viewer') AS role, w.is_demo FROM workspaces w"
+            " LEFT JOIN memberships m ON m.workspace_id = w.id AND m.user_id = %s"
+            " WHERE w.is_demo OR m.role IS NOT NULL ORDER BY w.is_demo, w.name",
             [user.id],
         )
     ).fetchall()
