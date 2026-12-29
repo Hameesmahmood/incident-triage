@@ -92,7 +92,11 @@ class Shop:
     async def fresh_workspace(self) -> None:
         """Point the shop at a new, empty workspace, and drop the one before."""
         before = self.ws
-        self.ws = (await self.one("INSERT INTO workspaces (name) VALUES ('Recording') RETURNING id"))["id"]
+        self.ws = (
+            await self.one(
+                "INSERT INTO workspaces (name, keep_telemetry) VALUES ('Recording', true) RETURNING id"
+            )
+        )["id"]
         await self.conn.execute(
             "INSERT INTO ingest_tokens (workspace_id, name, token_hash) VALUES (%s, 'shop', %s)"
             " ON CONFLICT (token_hash) DO UPDATE SET workspace_id = excluded.workspace_id",

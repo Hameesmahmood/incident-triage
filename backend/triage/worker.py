@@ -1,4 +1,4 @@
-"""The background work: watching telemetry for trouble, and running queued investigations."""
+"""The background work: watching telemetry for trouble, running queued investigations, and cleaning up."""
 
 import asyncio
 import logging
@@ -9,6 +9,7 @@ import anthropic
 from psycopg_pool import AsyncConnectionPool
 
 from triage.agent.loop import DEADLINE_SECONDS, PRICES, investigate
+from triage.cleanup import clean_up
 from triage.config import Settings
 from triage.db import make_pool, migrate
 from triage.detector import detect_all
@@ -17,6 +18,7 @@ log = logging.getLogger("triage.worker")
 
 DETECT_EVERY = 5
 LOOK_FOR_WORK_EVERY = 1
+CLEAN_UP_EVERY = 3600
 
 
 async def investigate_next(pool: AsyncConnectionPool, client: anthropic.AsyncAnthropic, model: str) -> bool:
@@ -49,6 +51,7 @@ async def investigate_next(pool: AsyncConnectionPool, client: anthropic.AsyncAnt
 async def run_loops(pool: AsyncConnectionPool, settings: Settings) -> None:
     async with asyncio.TaskGroup() as loops:
         loops.create_task(_repeat("detector", DETECT_EVERY, lambda: detect_all(pool, datetime.now(UTC))))
+        loops.create_task(_repeat("cleanup", CLEAN_UP_EVERY, lambda: clean_up(pool, datetime.now(UTC))))
         if settings.anthropic_api_key is None:
             log.warning("No ANTHROPIC_API_KEY, so investigations will wait in the queue")
             return
@@ -67,7 +70,7 @@ async def _repeat(name: str, every: float, step: Callable[[], Awaitable]) -> Non
         try:
             await step()
         except Exception:
-            # A database restart, say. The next pass may well work, and the other loop must not stop.
+            # A database restart, say. The next pass may well work, and the other loops must not stop.
             log.exception("The %s failed; trying again", name)
         await asyncio.sleep(every)
 

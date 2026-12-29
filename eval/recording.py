@@ -78,7 +78,9 @@ async def load(conn: AsyncConnection, path: Path, name: str) -> tuple[UUID, dict
     async with conn.transaction():
         ws = (
             await (
-                await conn.execute("INSERT INTO workspaces (name) VALUES (%s) RETURNING id", [name])
+                await conn.execute(
+                    "INSERT INTO workspaces (name, keep_telemetry) VALUES (%s, true) RETURNING id", [name]
+                )
             ).fetchone()
         )["id"]
         for table, rows in tables.items():
