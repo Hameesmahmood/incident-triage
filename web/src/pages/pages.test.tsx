@@ -401,3 +401,23 @@ test('a server that takes long to answer is explained', async () => {
     vi.useRealTimers()
   }
 })
+
+test('the demo says its verdicts come from what was really broken, not from a person', async () => {
+  const feedback = { correct: true, category: null, note: '', at: '2026-12-24T13:20:00Z', by: null }
+  const judged = { ...run, feedback }
+  const answers = {
+    'GET /me': { user: visitor, workspaces: [demo] },
+    'GET /workspaces/w/incidents/i1': { ...incident, investigations: [judged] },
+    'GET /workspaces/w/investigations/r1': { ...judged, steps: [] },
+  }
+  open('/w/w/incidents/i1', answers)
+  await screen.findByText('Right. This is how the sample shop was broken on purpose')
+  cleanup()
+  const none = { ...judged, status: 'inconclusive' as const, category: null, feedback: { ...feedback, correct: false, category: 'worker_crash' } }
+  open('/w/w/incidents/i1', {
+    ...answers,
+    'GET /workspaces/w/incidents/i1': { ...incident, investigations: [none] },
+    'GET /workspaces/w/investigations/r1': { ...none, steps: [] },
+  })
+  await screen.findByText('The sample shop was broken on purpose: crashing worker')
+})

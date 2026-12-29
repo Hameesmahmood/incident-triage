@@ -124,7 +124,8 @@ td.end { text-align: right; padding-inline-end: 0; }
 .account button:hover:not(:disabled) { background: #ffffff1a; border-color: transparent; }
 .shell > main { inline-size: 100%; max-inline-size: 88rem; padding: 1.5rem 2rem 4rem; }
 .shell > main > h1 { margin-block-end: 1rem; }
-.shell > main > .scope:first-child { margin-block-end: 1.25rem; max-inline-size: none; }
+.shell > main > .scope:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; margin-block-end: 1.25rem; }
+.scope > p { max-inline-size: none; }
 .lead { margin-block-end: 1.25rem; }
 .skip { position: absolute; inset-block-start: -4rem; z-index: 5; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:focus { inset-block-start: 0; }
@@ -132,7 +133,7 @@ td.end { text-align: right; padding-inline-end: 0; }
 .about { display: flex; align-items: center; gap: 0.75rem; margin-block-end: 1rem; color: var(--quiet); }
 .about strong { display: block; color: var(--ink); }
 .alone form { display: grid; gap: 1rem; inline-size: 100%; }
-.demo { display: grid; justify-items: start; gap: 0.75rem; inline-size: 100%; padding-block-start: 1rem; border-block-start: 1px solid var(--line); }
+.demo { display: grid; justify-items: start; gap: 0.75rem; inline-size: 100%; margin-block-start: 0.5rem; padding-block-start: 1rem; border-block-start: 1px solid var(--line); }
 
 /* Incident list */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; margin-block-end: 1rem; }
@@ -398,6 +399,8 @@ dl.facts dt { color: var(--quiet); }
   .rail nav .icon { display: none; }
   .account { margin: 0; min-inline-size: 0; }
   .shell > main { padding: 1rem 1rem 3rem; }
+  .filters form { flex: 1 1 100%; flex-wrap: nowrap; }
+  .filters form label { flex: 1; min-inline-size: 0; }
   .incidents thead { display: none; }
   .incidents tr { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; padding: 0.75rem 0.5rem; border-block-end: 1px solid var(--line); }
   .incidents td, .incidents td:first-child, .incidents td:last-child { padding: 0; border: 0; }

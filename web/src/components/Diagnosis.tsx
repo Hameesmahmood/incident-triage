@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
+import { useHere } from '../queries'
 import type { Run } from '../types'
 import { CATEGORIES, categoryName, clock, evidenceLink } from '../words'
 import { ErrorNote, Icon } from './ui'
@@ -63,6 +64,7 @@ export function Diagnosis({ ws, base, run, mayJudge }: { ws: string; base: strin
 /** The team's word on the diagnosis. It feeds the Accuracy page. */
 function Verdict({ ws, run, mayJudge }: { ws: string; run: Run; mayJudge: boolean }) {
   const client = useQueryClient()
+  const { is_demo } = useHere().ws
   const [asking, setAsking] = useState(false)
   const save = useMutation({
     mutationFn: (body: { correct: boolean; category?: string; note?: string }) =>
@@ -87,7 +89,11 @@ function Verdict({ ws, run, mayJudge }: { ws: string; run: Run; mayJudge: boolea
           <p>
             <Icon name={given.correct ? 'check' : 'cross'} />
             <span>
-              {given.by ?? 'Someone'} {given.correct ? 'confirmed this diagnosis' : run.status === 'diagnosed' ? 'marked this diagnosis wrong' : 'said what the cause was'}
+              {is_demo
+                ? given.correct
+                  ? 'Right. This is how the sample shop was broken on purpose'
+                  : 'The sample shop was broken on purpose'
+                : `${given.by ?? 'Someone'} ${given.correct ? 'confirmed this diagnosis' : run.status === 'diagnosed' ? 'marked this diagnosis wrong' : 'said what the cause was'}`}
               {given.category && `: ${categoryName(given.category).toLowerCase()}`}
               {given.note && <q>{given.note}</q>}
             </span>

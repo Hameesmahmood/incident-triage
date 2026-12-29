@@ -99,7 +99,9 @@ export default function Accuracy() {
         {team.judged ? (
           <>
             <p>
-              Your team checked {team.judged} of {plural(team.finished, 'finished investigation')} and found {team.right} right.
+              {ws.is_demo
+                ? `The sample shop was broken on purpose, so the right answers are known. The investigator got ${team.right} of ${team.judged}.`
+                : `Your team checked ${team.judged} of ${plural(team.finished, 'finished investigation')} and found ${team.right} right.`}
               {team.cost_usd !== null && ` They cost ${money(team.cost_usd)} each on average.`}
             </p>
             <table className="kinds">

@@ -122,10 +122,10 @@ export default function Shell() {
       </header>
       <main id="main" tabIndex={-1}>
         {ws.is_demo && (
-          <p className="scope">
-            This demo is read-only. It holds real investigations of the sample shop, recorded on 23 December 2026 with an earlier version of the investigator.{' '}
+          <div className="scope">
+            <p>This demo is read-only. Its investigations are real: an earlier version of the investigator ran them on 23 December 2026. The dates are spread out, so that each failure stands alone.</p>
             {me.user.is_visitor && <Link to="/signup">Create an account</Link>}
-          </p>
+          </div>
         )}
         <Outlet key={ws.id} context={{ ws, me: me.user } satisfies Here} />
       </main>
