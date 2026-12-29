@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from math import ceil
 from typing import Annotated, Literal
@@ -30,6 +31,13 @@ _COLUMNS = (
     " ARRAY(SELECT DISTINCT service FROM signals s WHERE s.incident_id = i.id ORDER BY service) AS services,"
     " (SELECT jsonb_build_object('status', r.status, 'category', r.category, 'confidence', r.confidence)"
     " FROM investigations r WHERE r.incident_id = i.id ORDER BY r.created_at DESC LIMIT 1) AS investigation"
+)
+# What a search looks through.
+_TEXT = (
+    "concat_ws(' ', i.title, (SELECT string_agg(s.service, ' ') FROM signals s WHERE s.incident_id = i.id),"
+    " (SELECT string_agg(concat_ws(' ', r.category, r.summary, r.suggested_fix), ' ') FROM investigations r"
+    " WHERE r.incident_id = i.id),"
+    " (SELECT string_agg(c.body, ' ') FROM comments c WHERE c.incident_id = i.id))"
 )
 _FROM = " FROM incidents i LEFT JOIN users u ON u.id = i.assignee_id"
 _RUN_COLUMNS = (
@@ -64,6 +72,7 @@ async def list_incidents(
     conn: Db,
     status: Status | None = None,
     service: str | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ):
@@ -75,6 +84,10 @@ async def list_incidents(
     if service:
         where.append("EXISTS (SELECT 1 FROM signals s WHERE s.incident_id = i.id AND s.service = %s)")
         args.append(service)
+    if q:
+        # shortcut: reads every incident of the workspace, quick for thousands. Past that, index the text.
+        where.append(f"{_TEXT} ILIKE ALL (%s)")
+        args.append([f"%{re.sub(r'([\\%_])', r'\\\1', word)}%" for word in q.split()])
     if cursor:
         where.append("(i.opened_at, i.id) < (%s, %s)")
         args += read_cursor(cursor)

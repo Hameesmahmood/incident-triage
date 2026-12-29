@@ -108,3 +108,27 @@ async def test_a_hosted_app_runs_the_model_only_for_listed_accounts(app, shop, i
         assert (await shop.post(start)).status_code == 201
     finally:
         app.state.settings = original
+
+
+async def test_search_finds_every_word_wherever_it_is(app, shop, incident):
+    path = f"{shop.ws}/incidents"
+    await shop.post(f"{path}/{incident['id']}/comments", json={"body": "Looks like 100% of card_payments"})
+    async with app.state.pool.connection() as conn:
+        await conn.execute(
+            "INSERT INTO investigations (workspace_id, incident_id, status, window_start, category, summary)"
+            " SELECT workspace_id, id, 'diagnosed', now(), 'bad_deploy', 'Release 1.5.0 raises KeyError'"
+            " FROM incidents"
+        )
+
+    async def found(q: str) -> int:
+        r = await shop.get(path, params={"q": q})
+        return len(r.json()["incidents"])
+
+    # The title, a service, the diagnosis and a comment, in any order and case, and parts of words.
+    assert [await found(q) for q in ("failing", "SHOP-api", "keyerr release", "looks failing 1.5.0")] == [
+        1
+    ] * 4
+    # These mean something in a pattern. Here they are only themselves.
+    assert [await found(q) for q in ("100%", "card_pay")] == [1, 1]
+    assert [await found(q) for q in ("100%card", "shop_api", "failing payments-api", "\\")] == [0] * 4
+    assert await found("  ") == 1
