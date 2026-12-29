@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -91,6 +91,28 @@ async def update_workspace(body: WorkspaceChanges, request: Request, m: CurrentM
         )
         await audit(conn, m, "workspace.updated", **changes)
     return await get_workspace(m, conn)
+
+
+@router.get("/workspaces/{ws}/audit-log")
+async def read_audit_log(
+    m: CurrentMember,
+    conn: Db,
+    cursor: int | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+):
+    """Who changed people, access and settings, newest first."""
+    m.require("admin")
+    rows = await (
+        await conn.execute(
+            "SELECT a.id, a.created_at AS at, u.name AS actor, a.action, a.detail, t.name AS member"
+            " FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id"
+            " LEFT JOIN users t ON t.id = (a.detail ->> 'user_id')::uuid"
+            " WHERE a.workspace_id = %s AND (%s::bigint IS NULL OR a.id < %s) ORDER BY a.id DESC LIMIT %s",
+            [m.workspace_id, cursor, cursor, limit + 1],
+        )
+    ).fetchall()
+    page = rows[:limit]
+    return {"entries": page, "next_cursor": page[-1]["id"] if len(rows) > limit else None}
 
 
 @router.get("/workspaces/{ws}/members")

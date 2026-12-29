@@ -129,3 +129,26 @@ async def test_an_invite_says_what_it_is_for_before_it_is_accepted(signed_up):
     assert (await guest.post("/api/invites/accept", json={"token": invite["token"]})).status_code == 200
     r = await guest.post("/api/invites/preview", json={"token": invite["token"]})
     assert (r.status_code, r.json()["error"]["type"]) == (404, "invite_invalid")
+
+
+async def test_admins_can_read_who_changed_what(signed_up):
+    owner, bob = await signed_up(), await signed_up("Bob")
+    ws = await _workspace(owner)
+    await _join(owner, bob, ws, "responder")
+    path = f"/api/workspaces/{ws}"
+    await owner.patch(f"{path}/members/{bob.user['id']}", json={"role": "viewer"})
+    await owner.patch(path, json={"name": "Night shift"})
+
+    first = (await owner.get(f"{path}/audit-log", params={"limit": 2})).json()
+    assert [(e["actor"], e["action"], e["member"]) for e in first["entries"]] == [
+        ("Ada", "workspace.updated", None),
+        ("Ada", "member.role_changed", "Bob"),
+    ]
+    assert first["entries"][0]["detail"] == {"name": "Night shift"}
+    rest = await owner.get(f"{path}/audit-log", params={"limit": 2, "cursor": first["next_cursor"]})
+    assert [(e["actor"], e["action"]) for e in rest.json()["entries"]] == [
+        ("Bob", "invite.accepted"),
+        ("Ada", "invite.created"),
+    ]
+    assert rest.json()["next_cursor"] is None
+    assert (await bob.get(f"{path}/audit-log")).status_code == 403
