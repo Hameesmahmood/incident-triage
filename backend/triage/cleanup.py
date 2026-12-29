@@ -1,4 +1,4 @@
-"""Deletes what is no longer needed: old telemetry, and sessions that have ended."""
+"""Deletes what is no longer needed: old telemetry and alerts, and sessions that have ended."""
 
 from datetime import datetime, timedelta
 
@@ -28,3 +28,4 @@ async def clean_up(pool: AsyncConnectionPool, now: datetime) -> None:
                 ).rowcount
     async with pool.connection() as conn:
         await conn.execute("DELETE FROM sessions WHERE expires_at < now()")
+        await conn.execute("DELETE FROM alert_outbox WHERE created_at < %s", [now - KEEP])

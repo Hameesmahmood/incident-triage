@@ -23,6 +23,8 @@ class Settings:
     control_token: str | None = field(default=None, repr=False)
     # Tells which workspace the shop reports to.
     shop_ingest_token: str | None = field(default=None, repr=False)
+    # Where people open the app, for the links in alerts.
+    app_url: str = "http://localhost:5173"
     # How many proxies of our own stand in front, each adding to X-Forwarded-For.
     proxy_hops: int = 0
 
@@ -44,5 +46,6 @@ class Settings:
             control_token=os.environ.get("CONTROL_TOKEN") or None,
             shop_ingest_token=os.environ.get("SHOP_INGEST_TOKEN") or None,
             worker_in_api=os.environ.get("RUN_WORKER_IN_API") == "1",
+            app_url=(os.environ.get("APP_URL") or cls.app_url).rstrip("/"),
             proxy_hops=int(os.environ.get("PROXY_HOPS") or 0),
         )

@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from triage import errors, ingest
-from triage.api import accuracy, auth, incidents, lab, telemetry, workspaces
+from triage.api import accuracy, alerts, auth, incidents, lab, telemetry, workspaces
 from triage.auth import SAFE_METHODS
 from triage.config import Settings
 from triage.db import make_pool, migrate
@@ -60,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(telemetry.router)
     app.include_router(incidents.router)
     app.include_router(lab.router)
+    app.include_router(alerts.router)
     app.include_router(accuracy.router)
     app.include_router(ingest.router)
     return app

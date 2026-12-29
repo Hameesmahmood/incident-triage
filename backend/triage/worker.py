@@ -1,4 +1,5 @@
-"""The background work: watching telemetry for trouble, running queued investigations, and cleaning up."""
+"""The background work: watching telemetry for trouble, running queued investigations, sending
+alerts, and cleaning up."""
 
 import asyncio
 import logging
@@ -16,11 +17,13 @@ from triage.cleanup import clean_up
 from triage.config import Settings
 from triage.db import make_pool, migrate
 from triage.detector import detect_all
+from triage.notifier import notify
 
 log = logging.getLogger("triage.worker")
 
 DETECT_EVERY = 5
 LOOK_FOR_WORK_EVERY = 1
+NOTIFY_EVERY = 2
 CLEAN_UP_EVERY = 3600
 
 
@@ -79,6 +82,7 @@ async def investigate_next(
 async def run_loops(pool: AsyncConnectionPool, settings: Settings) -> None:
     async with asyncio.TaskGroup() as loops:
         loops.create_task(_repeat("detector", DETECT_EVERY, lambda: detect_all(pool, datetime.now(UTC))))
+        loops.create_task(_repeat("notifier", NOTIFY_EVERY, lambda: notify(pool, settings.app_url)))
         loops.create_task(_repeat("cleanup", CLEAN_UP_EVERY, lambda: clean_up(pool, datetime.now(UTC))))
         if settings.anthropic_api_key is None:
             log.warning("No ANTHROPIC_API_KEY, so investigations will wait in the queue")
