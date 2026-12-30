@@ -267,7 +267,14 @@ Errors are an `.error-note` in words, with "Try again" where a retry makes sense
 
 Rail links have an icon and a word; the current page has the pale fill and weight 650. Tabs are words over a 1px line,
 with a 2px `--action` underline on the current one. Filter choices are joined buttons; the pressed one has a `--chosen`
-fill, an `--ink` border and weight 650.
+fill, an `--ink` border and weight 650. Site admin has a rail of its own: its name on top (`.where`) and the way back to
+the workspaces at the foot (`.foot`), where the other rail has the way in.
+
+### Deleting
+
+A button names what it does; the click asks for your password in place (`WithPassword`) and turns the button `--bad`, with
+Cancel beside it. Smaller steps, like signing someone out, ask for a second click (`Sure`). What will be lost is written
+above the button before anyone presses it.
 
 ### Severity and status
 
@@ -276,8 +283,8 @@ filled ring (Acknowledged) or a ring with a tick (Resolved), each with its word.
 
 ### Tables and lists
 
-Heads are small, `--quiet`, weight 600, over an `--edge` line. Rows are divided by `--line`, and incident rows, evidence
-and log lines fill with `--chosen` on hover. Number columns align right. An incident that changed keeps a pale yellow row
+Heads are small, `--quiet`, weight 600, over an `--edge` line. Rows are divided by `--line`, and rows that open a page (`.rows`: incidents,
+users, workspaces), evidence and log lines fill with `--chosen` on hover. Number columns align right. An incident that changed keeps a pale yellow row
 (#fff6d9, dark #33311d) and the word New or Updated until someone opens it.
 
 ### Panels

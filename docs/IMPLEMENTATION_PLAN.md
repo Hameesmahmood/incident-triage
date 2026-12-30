@@ -280,10 +280,15 @@ that can't do something, `404` for another workspace's data (never a hint that i
   proxies of our own.
 - Hosted demo: visitors open a read-only demo workspace with recorded investigations. They share one account,
   whose every change is refused before a route sees it. Live AI runs, alerts and
-  new ingest tokens are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), and AI runs also
-  stay within the workspace cap, which only they can raise, and a global daily cap. Nobody can sign up with a
-  listed address, because addresses aren't verified by email. Everyone else can sign up and look around, but
-  can't spend the key or send telemetry.
+  new ingest tokens are allowed only for accounts a site admin allowed, and AI runs also stay within the
+  workspace cap, which only they can raise, and a global daily cap. Everyone else can sign up and look around,
+  but can't spend the key or send telemetry.
+- Site admin is a flag on the account that only a command run against the database can set. To everyone else its
+  pages and routes answer "not found". Making a reset link and deleting ask for the password again, with a limit
+  on tries. Site admins can't turn off or delete themselves or each other, and nobody can change the demo's
+  shared account or delete its workspace. Every action is written, in the same transaction, to a history the app can only add to, and a change to a
+  workspace also to that workspace's own audit log. Reset links are stored hashed, work once, for 24 hours, and
+  end every session of the account. The token is in the part of the link after `#`, which browsers don't send.
 - Reviewed on 21 and 29 Dec with the `security-audit` skill. Left open on purpose: five
   addresses together can still use up one account's sign-ins for 15 minutes, someone with a whole /48 of IPv6
   counts as many addresses, and a bare link in an alert to Slack stays clickable.
@@ -292,7 +297,8 @@ that can't do something, `404` for another workspace's data (never a hint that i
 
 React with TypeScript on Vite, React Router, TanStack Query. Pages: sign in and sign up, incident
 list, incident detail (timeline, diagnosis, trace waterfall, logs, comments), Lab, Accuracy, settings
-(team, members and invites, ingest tokens, alert channels, spend cap). Design work uses impeccable,
+(team, members and invites, ingest tokens, alert channels, spend cap), and Site admin (overview, users,
+workspaces, history). Design work uses impeccable,
 ui-ux-pro-max and taste-skill; charts follow dataviz.
 
 ## Code structure
@@ -324,8 +330,8 @@ compose.yaml   .github/workflows/ci.yml
   a free service.
 - **One free Postgres on Neon,** also in Frankfurt, holding the demo recordings (80 MB of the free 1 GB).
 - **No background loops there.** A function only runs while it answers a request, so the hosted copy doesn't
-  detect, investigate, send alerts or clean up. The demo needs none of it, and nobody there can send
-  telemetry. A full installation needs a host that keeps the worker running, as `compose.yaml` does.
+  detect, investigate or send alerts. The demo needs none of it, and a new account can't send telemetry.
+  Vercel calls `/api/cleanup` once a day to delete expired sessions, reset links and old telemetry. A full installation needs a host that keeps the worker running, as `compose.yaml` does.
 - **No Anthropic key there,** so nobody can spend anything. The SDK is loaded only where there is a key, which
   makes the start quicker: 669 modules to load instead of 4,492.
 - **Nothing is cached on the way:** the API answers with `Cache-Control: no-store`.
