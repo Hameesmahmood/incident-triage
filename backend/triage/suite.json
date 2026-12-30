@@ -1,111 +1,111 @@
 {
- "set": "dev",
- "measured_at": "2026-12-24T13:50:27+00:00",
- "commit": "957d491",
- "recordings": 20,
- "passes": 1,
+ "set": "test",
+ "measured_at": "2026-12-30T08:46:00+00:00",
+ "commit": "a81a8ce",
+ "recordings": 40,
+ "passes": 3,
  "agent": {
   "model": "claude-sonnet-5-6",
-  "right": 20,
-  "runs": 20,
-  "low": 0.8388698745050667,
+  "right": 120,
+  "runs": 120,
+  "low": 0.9123754607496077,
   "high": 1.0,
   "by_category": {
-   "config_change": [
-    2,
-    2
-   ],
    "bad_deploy": [
-    2,
-    2
+    12,
+    12
+   ],
+   "config_change": [
+    12,
+    12
    ],
    "credential_expired": [
-    2,
-    2
+    12,
+    12
    ],
    "db_pool_exhausted": [
-    2,
-    2
+    12,
+    12
    ],
    "db_unavailable": [
-    2,
-    2
+    12,
+    12
    ],
    "deadlock": [
-    2,
-    2
+    12,
+    12
    ],
    "dependency_errors": [
-    2,
-    2
+    12,
+    12
    ],
    "dependency_slow": [
-    2,
-    2
+    12,
+    12
    ],
    "poison_message": [
-    2,
-    2
+    12,
+    12
    ],
    "worker_crash": [
-    2,
-    2
+    12,
+    12
    ]
   },
   "inconclusive": 0,
   "evidence": {
-   "tied": 71,
-   "contrast": 17,
-   "unrelated": 10
+   "tied": 396,
+   "contrast": 111,
+   "unrelated": 82
   },
-  "cost_usd": 0.0618,
-  "seconds": 21.4
+  "cost_usd": 0.061,
+  "seconds": 27.9
  },
  "rules": {
-  "right": 20,
-  "runs": 20,
-  "low": 0.8388698745050667,
-  "high": 1.0,
+  "right": 39,
+  "runs": 40,
+  "low": 0.8711834051199223,
+  "high": 0.9955732825922052,
   "by_category": {
    "bad_deploy": [
-    2,
-    2
+    3,
+    4
    ],
    "config_change": [
-    2,
-    2
+    4,
+    4
    ],
    "credential_expired": [
-    2,
-    2
+    4,
+    4
    ],
    "db_pool_exhausted": [
-    2,
-    2
+    4,
+    4
    ],
    "db_unavailable": [
-    2,
-    2
+    4,
+    4
    ],
    "deadlock": [
-    2,
-    2
+    4,
+    4
    ],
    "dependency_errors": [
-    2,
-    2
+    4,
+    4
    ],
    "dependency_slow": [
-    2,
-    2
+    4,
+    4
    ],
    "poison_message": [
-    2,
-    2
+    4,
+    4
    ],
    "worker_crash": [
-    2,
-    2
+    4,
+    4
    ]
   }
  }
