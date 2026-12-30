@@ -13,7 +13,7 @@ export default function Accuracy() {
   if (accuracy.isPending) return <Loading label="Loading accuracy" rows={8} />
   if (!accuracy.data) return <ErrorNote error={accuracy.error} retry={() => void accuracy.refetch()} />
   const { suite, team } = accuracy.data
-  const cited = suite.agent.evidence.tied + suite.agent.evidence.unrelated
+  const cited = ({ evidence: e }: Score) => `${e.tied} of ${e.tied + e.unrelated}`
   return (
     <>
       <title>Accuracy</title>
@@ -80,7 +80,7 @@ export default function Accuracy() {
           <div>
             <dt>Evidence that belonged to the failure</dt>
             <dd>
-              {suite.agent.evidence.tied} of {cited} citations, not counting {suite.agent.evidence.contrast} that show what was normal before
+              {cited(suite.agent)} citations, not counting {suite.agent.evidence.contrast} that show what was normal before. The rules: {cited(suite.rules)}.
             </dd>
           </div>
           <div>

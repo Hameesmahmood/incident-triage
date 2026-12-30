@@ -10,7 +10,7 @@ import pytest
 
 from tests.telemetry import Telemetry
 from triage.agent import loop
-from triage.worker import investigate_next
+from triage.investigator import investigate_next
 
 MODEL = "claude-sonnet-5-6"
 USAGE = {

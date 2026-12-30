@@ -38,7 +38,6 @@ def condense(files: list[Path]) -> dict:
             "model": first["model"],
             **_score(runs, n),
             "inconclusive": sum(r["status"] == "inconclusive" for r in runs),
-            "evidence": {k: sum(r["evidence"][k] for r in runs) for k in ("tied", "contrast", "unrelated")},
             "cost_usd": round(mean(r["cost_usd"] for r in runs), 4),
             "seconds": round(median(r["seconds"] for r in runs), 1),
         },
@@ -55,7 +54,14 @@ def _score(rows: list[dict], n: int) -> dict:
         tally = by_category.setdefault(r["recording"].rsplit("-", 1)[0], [0, 0])
         tally[0] += r["correct"]
         tally[1] += 1
-    return {"right": right, "runs": len(rows), "low": low, "high": high, "by_category": by_category}
+    return {
+        "right": right,
+        "runs": len(rows),
+        "low": low,
+        "high": high,
+        "by_category": by_category,
+        "evidence": {k: sum(r["evidence"][k] for r in rows) for k in ("tied", "contrast", "unrelated")},
+    }
 
 
 if __name__ == "__main__":

@@ -77,3 +77,9 @@ def test_request_transaction_commits_before_the_response():
     from triage.auth import Db
 
     assert Db.__metadata__[0].scope == "function"
+
+
+async def test_no_answer_is_kept_by_a_cache_on_the_way(signed_up):
+    user = await signed_up()
+    for path in ("/api/me", "/api/nothing-here"):
+        assert (await user.get(path)).headers["cache-control"] == "no-store"

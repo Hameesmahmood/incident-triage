@@ -319,11 +319,18 @@ compose.yaml   .github/workflows/ci.yml
 
 ## Hosting (free tier)
 
-- **Web on Vercel,** with a rewrite that forwards `/api/*` to the backend, so the browser sees one
-  origin and `SameSite=Lax` session cookies just work. Locally, Vite's dev proxy does the same.
-- **Backend as one free service** (api with the worker loops inside) and **one free Postgres**
-  holding the demo recordings. Free backends sleep when idle, so the first request can take about
-  30 seconds. Current free-tier limits are checked when deploying.
+- **Web on Vercel** ([web/vercel.json](../web/vercel.json)), with a rewrite that forwards `/api/*` to the
+  backend, so the browser sees one origin and `SameSite=Lax` session cookies just work. Locally, Vite's dev
+  proxy does the same.
+- **Backend as one free service** (api with the worker loops inside) on Render ([render.yaml](../render.yaml)),
+  and **one free Postgres** on Neon holding the demo recordings (80 MB of the free 1 GB). Render's own free
+  Postgres is deleted after 30 days. The service gets 0.1 CPU and sleeps after 15 minutes without visitors;
+  Render says waking takes about a minute. To keep that short, Python's own files are compiled into the image
+  and the Anthropic SDK is loaded only where there is a key: 669 modules to load instead of 4,492. Rehearsed
+  on the laptop with those limits, the app started in 28 seconds.
+- **No Anthropic key on the hosted demo.** It shows recorded investigations, so nobody can spend anything there.
+- **Nothing is cached on the way:** the API answers with `Cache-Control: no-store`, because Vercel caches what
+  an origin allows.
 - **Ingest decodes OTLP protobuf,** gzipped or not, as the Python exporters send it.
 - **Behind a transaction pooler:** no server-side prepared statements (set off in the pool), and
   migrations run over the direct database URL, because their session-level advisory lock needs one

@@ -52,12 +52,12 @@
     12
    ]
   },
-  "inconclusive": 0,
   "evidence": {
    "tied": 396,
    "contrast": 111,
    "unrelated": 82
   },
+  "inconclusive": 0,
   "cost_usd": 0.061,
   "seconds": 27.9
  },
@@ -107,6 +107,11 @@
     4,
     4
    ]
+  },
+  "evidence": {
+   "tied": 103,
+   "contrast": 0,
+   "unrelated": 2
   }
  }
 }

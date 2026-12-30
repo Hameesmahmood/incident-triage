@@ -53,7 +53,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 {"error": {"type": "csrf", "message": f"Missing header {CSRF_HEADER}: triage"}},
                 status_code=403,
             )
-        return await call_next(request)
+        response = await call_next(request)
+        # Every answer is for one person, and the web host in front of us may keep what it isn't told not to.
+        response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.get("/healthz")
     async def healthz():

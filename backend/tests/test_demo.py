@@ -2,6 +2,8 @@
 
 import json
 import lzma
+import subprocess
+import sys
 
 import pytest
 
@@ -111,3 +113,9 @@ async def test_only_admins_see_addresses(shop, signed_up):
     assert theirs == {"Ada": None, "responder": responder.user["email"]}
     owners = {m["name"]: m["email"] for m in (await shop.get(f"{shop.ws}/members")).json()}
     assert owners == {"Ada": shop.user["email"], "responder": responder.user["email"]}
+
+
+def test_a_host_without_a_key_never_loads_the_sdk():
+    # It is most of what the app loads, and a small free host takes a minute over it.
+    code = "import sys, triage.app; sys.exit('anthropic' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0  # noqa: S603

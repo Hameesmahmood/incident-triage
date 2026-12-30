@@ -52,6 +52,7 @@ def test_publishing_adds_up_passes(tmp_path):
             "cost_usd": 0.1, "evidence": {"tied": 2, "contrast": 1, "unrelated": 1},
         }  # fmt: skip
 
+    one = {"tied": 1, "contrast": 0, "unrelated": 0}
     files = []
     for n, answers in enumerate(([True, True], [True, False])):
         files.append(tmp_path / f"{n}.json")
@@ -61,8 +62,8 @@ def test_publishing_adds_up_passes(tmp_path):
                     "set": "test", "model": "m", "started": f"2026-12-30T1{n}:00:00+00:00", "commit": "abc",
                     "recordings": {"deadlock-1": {}, "bad_deploy-2": {}},
                     "baseline": [
-                        {"recording": "deadlock-1", "category": "deadlock", "correct": True, "evidence": {}},
-                        {"recording": "bad_deploy-2", "category": "x", "correct": False, "evidence": {}},
+                        {"recording": "deadlock-1", "category": "deadlock", "correct": True, "evidence": one},
+                        {"recording": "bad_deploy-2", "category": "x", "correct": False, "evidence": one},
                     ],
                     "runs": [run("deadlock-1", answers[0], 10), run("bad_deploy-2", answers[1], 30)],
                 }
@@ -74,5 +75,5 @@ def test_publishing_adds_up_passes(tmp_path):
     assert (agent["right"], agent["runs"], agent["seconds"], agent["evidence"]["tied"]) == (3, 4, 20, 8)
     assert agent["by_category"] == {"deadlock": [2, 2], "bad_deploy": [1, 2]}
     # The rules give the same answer every time, so they count once.
-    assert (rules["right"], rules["runs"]) == (1, 2)
+    assert (rules["right"], rules["runs"], rules["evidence"]["tied"]) == (1, 2, 2)
     assert (round(agent["low"], 2), round(agent["high"], 2)) == (0.2, 0.97)

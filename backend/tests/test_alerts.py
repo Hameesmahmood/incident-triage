@@ -17,7 +17,7 @@ from tests.test_agent import DIAGNOSIS, MODEL, SEARCH, Model, says, uses
 from tests.test_incidents import join
 from triage import notifier
 from triage.detector import detect_all
-from triage.worker import investigate_next
+from triage.investigator import investigate_next
 
 PUBLIC = "93.184.216.34"
 HOOK = "https://hooks.example.com/in/s3cret?key=s3cret"

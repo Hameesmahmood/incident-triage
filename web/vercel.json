@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "headers": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" },
+      "continue": true
+    },
+    {
+      "src": "/(?!api/)(.*)",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(api|v1)/(.*)",
+      "dest": "https://incident-triage-api.onrender.com/$1/$2",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-edge-secret" },
+          "args": "$EDGE_SECRET",
+          "env": ["EDGE_SECRET"]
+        }
+      ]
+    },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}

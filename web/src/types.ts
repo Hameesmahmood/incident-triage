@@ -135,7 +135,6 @@ export type Accuracy = {
     agent: Score & {
       model: string
       inconclusive: number
-      evidence: { tied: number; contrast: number; unrelated: number }
       cost_usd: number
       seconds: number
     }
@@ -150,7 +149,14 @@ export type Accuracy = {
     seconds: number | null
   }
 }
-export type Score = { right: number; runs: number; low: number; high: number; by_category: Record<string, Tally> }
+export type Score = {
+  right: number
+  runs: number
+  low: number
+  high: number
+  by_category: Record<string, Tally>
+  evidence: { tied: number; contrast: number; unrelated: number }
+}
 
 export type Channel = {
   id: string
