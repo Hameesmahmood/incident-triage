@@ -1,5 +1,7 @@
 # The hosted demo's backend: the api with the worker's loops inside, on Render's free plan.
 # The database is a free Neon one. The web app is on Vercel (web/vercel.json) and forwards /api and /v1 here.
+# Create this service first, then put the address Render gives it in web/vercel.json, and only then deploy the
+# web app: passwords and cookies go to whatever address is written there.
 services:
   - type: web
     name: incident-triage-api
