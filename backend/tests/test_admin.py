@@ -11,6 +11,7 @@ from tests.test_agent import MODEL, Model
 from tests.test_demo import demo, visitor  # noqa: F401
 from tests.test_incidents import incident, join  # noqa: F401
 from triage import site_admin, worker
+from triage.auth import verify_password
 from triage.investigator import investigate_next
 
 PASSWORD = "correct horse 1"
@@ -63,7 +64,9 @@ async def test_nobody_else_finds_it(app, client, shop, visitor):  # noqa: F811
     assert (await shop.get("/api/me")).json()["user"]["is_site_admin"] is False
 
 
-async def test_only_the_command_line_makes_a_site_admin(app, admin, visitor, signed_up):  # noqa: F811
+async def test_only_the_command_line_makes_a_site_admin(capsys, app, admin, visitor, signed_up):  # noqa: F811
+    # Addresses aren't verified, so it says which account this was, for the person to recognise.
+    assert re.search(r"is now a site admin.*made \d+ \w+ \d{4}, \d\d:\d\d UTC", capsys.readouterr().out)
     assert (await admin.get("/api/me")).json()["user"]["is_site_admin"] is True
     ada = await signed_up()
     path = f"/api/admin/users/{ada.user['id']}"
@@ -209,6 +212,21 @@ async def test_a_reset_link_works_once(app, client, admin, signed_up):
     late = (await admin.post(path, json={"password": PASSWORD})).json()["token"]
     await _run(app, "UPDATE password_resets SET expires_at = now() - interval '1 second'")
     assert await use(late) == 404
+
+
+@pytest.mark.parametrize("meanwhile", ["password_hash = 'changed'", "disabled_at = now()"])
+async def test_a_sign_in_under_way_does_not_outlive_a_change(app, client, signed_up, monkeypatch, meanwhile):
+    """Checking a password takes a moment, or ten seconds in a rush. The account may change in it."""
+    ada = await signed_up()
+
+    async def slow(*args):
+        right = await verify_password(*args)
+        await _run(app, f"UPDATE users SET {meanwhile} WHERE id = %s", ada.user["id"])
+        return right
+
+    monkeypatch.setattr("triage.api.auth.verify_password", slow)
+    assert (await _sign_in(client, ada.user["email"])[1]).status_code == 401
+    assert len(await _run(app, "SELECT 1 FROM sessions WHERE user_id = %s", ada.user["id"])) == 1
 
 
 async def test_what_can_not_be_undone_asks_for_the_password(app, admin, shop):

@@ -8,6 +8,7 @@
 import asyncio
 import os
 import sys
+from datetime import UTC
 
 from psycopg import AsyncConnection
 from psycopg.rows import dict_row
@@ -19,7 +20,8 @@ from triage.db import migrate
 async def run(conn: AsyncConnection, what: str, email: str, app_url: str = "") -> None:
     user = await (
         await conn.execute(
-            "SELECT id, email FROM users WHERE email = lower(%s) AND NOT is_visitor FOR UPDATE", [email]
+            "SELECT id, email, created_at FROM users WHERE email = lower(%s) AND NOT is_visitor FOR UPDATE",
+            [email],
         )
     ).fetchone()
     if user is None:
@@ -31,7 +33,10 @@ async def run(conn: AsyncConnection, what: str, email: str, app_url: str = "") -
     else:
         await conn.execute("UPDATE users SET is_site_admin = %s WHERE id = %s", [what == "grant", user["id"]])
         action = "admin.granted" if what == "grant" else "admin.revoked"
+        # Addresses aren't verified, so anyone could have signed up with this one first.
+        made = user["created_at"].astimezone(UTC)
         said = f"{user['email']} {'is now' if what == 'grant' else 'is no longer'} a site admin"
+        said += f" (account made {made:%-d %b %Y, %H:%M} UTC)"
     await log_as_site(conn, "Command line", action, user["email"])
     print(said)
 

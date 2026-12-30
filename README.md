@@ -30,7 +30,8 @@ a signed webhook ([Standard Webhooks](https://www.standardwebhooks.com)), and an
 worker runs, how full the database is, every account and workspace, and a history of what site admins did. It
 turns accounts off, makes password reset links, says who may start investigations, pauses a workspace and
 deletes either. It shows totals, never what is inside someone else's workspace. The local demo account is a site
-admin; elsewhere only a command run against the database makes one, once the account exists:
+admin; elsewhere only a command run against the database makes one. Create the account yourself first, because
+addresses aren't verified. The command says when the account was made:
 
 ```sh
 cd backend && DATABASE_URL=... .venv/bin/python -m triage.site_admin grant someone@example.com   # or revoke, or reset

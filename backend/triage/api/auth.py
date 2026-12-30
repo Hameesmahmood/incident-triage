@@ -75,11 +75,19 @@ async def login(body: Login, request: Request, response: Response):
                 "SELECT id, email, name, password_hash, disabled_at FROM users WHERE email = %s", [email]
             )
         ).fetchone()
+    wrong = ApiError(401, "invalid_credentials", "Email or password is wrong")
     if not await verify_password(row["password_hash"] if row else None, body.password):
-        raise ApiError(401, "invalid_credentials", "Email or password is wrong")
+        raise wrong
     if row["disabled_at"]:
         raise ApiError(403, "account_disabled", "This account is turned off. Ask whoever runs this site")
     async with pool.connection() as conn:
+        # Checking took a while. A reset or a site admin may have ended every session in the meantime.
+        same = await conn.execute(
+            "SELECT 1 FROM users WHERE id = %s AND password_hash = %s AND disabled_at IS NULL FOR SHARE",
+            [row["id"], row["password_hash"]],
+        )
+        if await same.fetchone() is None:
+            raise wrong
         await start_session(conn, response, request, row["id"])
     return {"user": {k: row[k] for k in ("id", "email", "name")}}
 

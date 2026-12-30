@@ -122,7 +122,7 @@ function Manage({ u }: { u: AccountDetail }) {
           <input type="checkbox" checked={u.live_runs} disabled={change.isPending} onChange={(e) => change.mutate({ live_runs: e.target.checked })} />
           <span>
             May run live investigations
-            <small>Each costs a few cents. It also lets them connect systems, add alerts and use the Lab.{open && ' On this installation everyone may already.'}</small>
+            <small>Each costs a few cents. It also lets them connect systems, add alerts and use the Lab. A workspace that already investigates by itself goes on: pause it to stop that.{open && ' On this installation everyone may already.'}</small>
           </span>
         </label>
         <ErrorNote error={change.error ?? signOut.error} />
