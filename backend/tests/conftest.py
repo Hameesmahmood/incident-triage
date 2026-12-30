@@ -33,7 +33,7 @@ def database_url():
 
 @pytest.fixture(scope="session")
 async def app(database_url):
-    app = create_app(Settings(database_url=database_url, cookie_secure=False))
+    app = create_app(Settings(database_url=database_url, cookie_secure=False, live_runs_open=True))
     async with app.router.lifespan_context(app):
         yield app
 
@@ -43,7 +43,9 @@ async def clean(database_url, app):
     app.state.limits = Limits()
     yield
     async with await AsyncConnection.connect(database_url, autocommit=True) as conn:
-        await conn.execute("TRUNCATE users, workspaces, rate_limits RESTART IDENTITY CASCADE")
+        await conn.execute(
+            "TRUNCATE users, workspaces, rate_limits, site_admin_log, worker_beat RESTART IDENTITY CASCADE"
+        )
 
 
 @pytest.fixture

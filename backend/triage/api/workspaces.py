@@ -8,13 +8,13 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, StringConstraints
 
 from triage.auth import (
-    LIVE_RUNS_LISTED,
+    NO_LIVE_RUNS,
     CurrentMember,
     CurrentUser,
     Db,
     audit,
     new_token,
-    require_listed,
+    require_live_runs,
     role_at_least,
     token_hash,
 )
@@ -83,7 +83,7 @@ async def update_workspace(body: WorkspaceChanges, request: Request, m: CurrentM
     # The settings form sends every field. Only what differs is a change.
     changes = {k: v for k, v in body.model_dump(exclude_none=True).items() if v != now[k]}
     if changes.get("auto_investigate") or changes.get("ai_daily_cap_usd", 0) > now["ai_daily_cap_usd"]:
-        require_listed(request, m.user, LIVE_RUNS_LISTED)
+        require_live_runs(request, m.user, NO_LIVE_RUNS)
     if changes:
         # Column names come from the model's fixed fields, never from the request.
         sets = ", ".join(f"{k} = %s" for k in changes)

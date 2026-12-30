@@ -232,12 +232,12 @@ async def test_a_flood_of_tiny_records_is_refused(shop):
     assert (await shop.get(f"{shop.ws}/logs")).json()["logs"] == []
 
 
-async def test_a_hosted_app_gives_ingest_tokens_only_to_listed_accounts(shop, app):
+async def test_a_hosted_app_gives_ingest_tokens_only_to_allowed_accounts(shop, app):
     original = app.state.settings
     try:
-        app.state.settings = replace(original, live_run_emails=frozenset(["someone@example.com"]))
+        app.state.settings = replace(original, live_runs_open=False)
         assert (await shop.post(f"{shop.ws}/ingest-tokens", json={"name": "x"})).status_code == 403
-        app.state.settings = replace(original, live_run_emails=frozenset([shop.user["email"]]))
+        app.state.settings = replace(original, live_runs_open=True)
         assert (await shop.post(f"{shop.ws}/ingest-tokens", json={"name": "x"})).status_code == 201
     finally:
         app.state.settings = original

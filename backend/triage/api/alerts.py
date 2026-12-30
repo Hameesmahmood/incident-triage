@@ -10,14 +10,14 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, StringConstraints
 
 from triage.api.workspaces import Name
-from triage.auth import CurrentMember, Db, audit, require_listed
+from triage.auth import CurrentMember, Db, audit, require_live_runs
 from triage.errors import ApiError, not_found
 from triage.notifier import NotSent, public_address
 
 router = APIRouter(prefix="/api/workspaces/{ws}/alert-channels")
 
 MOST = 10
-LISTED = "This demo only sends alerts for listed accounts"
+LISTED = "Alerts are only on for accounts that this site's admin has allowed"
 
 
 class NewChannel(BaseModel):
@@ -65,7 +65,7 @@ async def list_channels(m: CurrentMember, conn: Db):
 @router.post("", status_code=201)
 async def add_channel(body: NewChannel, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
-    require_listed(request, m.user, LISTED)
+    require_live_runs(request, m.user, LISTED)
     url = await _check(body)
     count = await conn.execute(
         "SELECT count(*) AS n FROM alert_channels WHERE workspace_id = %s", [m.workspace_id]
@@ -103,7 +103,7 @@ async def remove_channel(channel_id: UUID, m: CurrentMember, conn: Db):
 async def test_channel(channel_id: UUID, request: Request, m: CurrentMember, conn: Db):
     """Goes the same way as a real alert, but is tried only once. The list tells how it went."""
     m.require("admin")
-    require_listed(request, m.user, LISTED)
+    require_live_runs(request, m.user, LISTED)
     request.app.state.limits.alert_test.spend(m.workspace_id)
     added = await conn.execute(
         "INSERT INTO alert_outbox (channel_id, tries_left) SELECT id, 1 FROM alert_channels"

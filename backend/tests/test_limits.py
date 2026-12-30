@@ -180,15 +180,12 @@ async def test_a_rush_of_sign_ins_leaves_the_app_working(app, client, signed_up,
     assert most == 2
 
 
-def test_a_public_host_without_a_list_gives_live_runs_to_nobody(monkeypatch):
+def test_a_public_host_gives_live_runs_to_nobody_by_itself(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://x")
-    monkeypatch.delenv("LIVE_RUN_EMAILS", raising=False)
     monkeypatch.delenv("COOKIE_SECURE", raising=False)
-    assert Settings.from_env().live_run_emails == frozenset()
+    assert Settings.from_env().live_runs_open is False
     monkeypatch.setenv("COOKIE_SECURE", "0")
-    assert Settings.from_env().live_run_emails is None
-    monkeypatch.setenv("LIVE_RUN_EMAILS", "A@example.com, ")
-    assert Settings.from_env().live_run_emails == frozenset(["a@example.com"])
+    assert Settings.from_env().live_runs_open is True
 
 
 async def test_a_sign_in_that_waits_too_long_is_told_to_come_back(client, monkeypatch):

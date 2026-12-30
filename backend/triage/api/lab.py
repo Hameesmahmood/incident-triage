@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from triage.api.incidents import Category
-from triage.auth import CurrentMember, Db, Member, audit, require_listed, token_hash
+from triage.auth import CurrentMember, Db, Member, audit, require_live_runs, token_hash
 from triage.detector import SAME_INCIDENT
 from triage.errors import ApiError
 
@@ -60,7 +60,7 @@ async def _require_lab(request: Request, m: Member, conn: Db) -> None:
     m.require("responder")
     if not await _is_shops_workspace(request, m, conn):
         raise ApiError(409, "no_lab", "The sample shop isn't connected to this workspace")
-    require_listed(request, m.user, "This demo only lets listed accounts break the shop")
+    require_live_runs(request, m.user, "Only accounts that this site's admin has allowed can break the shop")
 
 
 @router.get("/injections")

@@ -9,6 +9,7 @@ from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
 
 from triage.agent.loop import DEADLINE_SECONDS, MAX_COST, investigate
+from triage.auth import AI_PAUSED
 
 
 async def _fail(conn: AsyncConnection, reason: str, which: LiteralString, value) -> None:
@@ -39,12 +40,16 @@ async def investigate_next(
                 " as_of = coalesce(as_of, now()) WHERE id = ("
                 " SELECT id FROM investigations WHERE status = 'queued' AND not_before <= now()"
                 " ORDER BY not_before LIMIT 1 FOR UPDATE SKIP LOCKED)"
-                " RETURNING id, workspace_id, incident_id, window_start, as_of",
+                " RETURNING id, workspace_id, incident_id, window_start, as_of,"
+                " (SELECT ai_paused FROM workspaces w WHERE w.id = workspace_id) AS paused",
                 [model],
             )
         ).fetchone()
         if run is None:
             return False
+        if run.pop("paused"):
+            await _fail(conn, f"{AI_PAUSED}.", "id = %s", run["id"])
+            return True
         if daily_cap is not None:
             today = await (
                 await conn.execute(

@@ -1,12 +1,15 @@
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from secrets import compare_digest
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from triage import errors, ingest
-from triage.api import accuracy, alerts, auth, incidents, lab, telemetry, workspaces
+from triage.api import accuracy, admin, alerts, auth, incidents, lab, telemetry, workspaces
 from triage.auth import SAFE_METHODS
+from triage.cleanup import clean_up
 from triage.config import Settings
 from triage.db import make_pool, migrate
 from triage.limits import Limits
@@ -62,6 +65,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def healthz():
         return {"ok": True}
 
+    @app.get("/api/cleanup", include_in_schema=False)
+    async def cleanup(request: Request):
+        """The host calls it once a day where no worker runs."""
+        secret = app.state.settings.cron_secret
+        given = request.headers.get("authorization", "")
+        if not secret or not compare_digest(given.encode(), f"Bearer {secret}".encode()):
+            raise errors.not_found("Page")
+        await clean_up(app.state.pool, datetime.now(UTC))
+        return {"ok": True}
+
+    app.include_router(admin.router)
     app.include_router(auth.router)
     app.include_router(workspaces.router)
     app.include_router(telemetry.router)

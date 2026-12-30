@@ -9,7 +9,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, StringConstraints
 
-from triage.auth import LIVE_RUNS_LISTED, CurrentMember, Db, require_listed
+from triage.auth import AI_PAUSED, NO_LIVE_RUNS, CurrentMember, Db, require_live_runs
 from triage.categories import CATEGORIES
 from triage.cursors import read_cursor, write_cursor
 from triage.detector import LOOKBACK
@@ -252,7 +252,10 @@ async def update_incident(incident_id: UUID, body: IncidentChanges, m: CurrentMe
 @router.post("/incidents/{incident_id}/investigations", status_code=201)
 async def start_investigation(incident_id: UUID, request: Request, m: CurrentMember, conn: Db):
     m.require("responder")
-    require_listed(request, m.user, LIVE_RUNS_LISTED)
+    require_live_runs(request, m.user, NO_LIVE_RUNS)
+    paused = await conn.execute("SELECT 1 FROM workspaces WHERE id = %s AND ai_paused", [m.workspace_id])
+    if await paused.fetchone():
+        raise ApiError(409, "ai_paused", AI_PAUSED)
     try:
         async with conn.transaction():
             run = await (

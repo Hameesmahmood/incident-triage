@@ -102,6 +102,8 @@ class Limits:
     login_pair: SharedLimit = shared("login_pair", 20, 900)
     login_account: SharedLimit = shared("login_account", 100, 900)
     signup: SharedLimit = shared("signup", 20, 3600)
+    # A site admin's password, asked again before what can't be undone.
+    confirm: SharedLimit = shared("confirm", 30, 900)
     demo: Limit = limit(300, 3600)
     alert_test: Limit = limit(20, 3600)
     # Everything a signed-in person changes, for each of them.

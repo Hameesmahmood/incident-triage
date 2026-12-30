@@ -256,7 +256,7 @@ async def test_who_may_add_a_channel(app, shop, receiver, signed_up):
     original = app.state.settings
     try:
         # Anyone can sign up on a public host, and must not get to aim it at other people's servers.
-        app.state.settings = replace(original, live_run_emails=frozenset(["someone@example.com"]))
+        app.state.settings = replace(original, live_runs_open=False)
         assert (await add(shop)).status_code == 403
     finally:
         app.state.settings = original

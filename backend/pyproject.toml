@@ -55,3 +55,4 @@ ignore = ["S101"]
 # Their queries are joined from fixed pieces; every value is a parameter.
 "triage/agent/tools.py" = ["S608"]
 "triage/baseline.py" = ["S608"]
+"triage/api/admin.py" = ["S608"]

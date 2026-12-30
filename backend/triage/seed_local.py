@@ -20,8 +20,9 @@ async def main() -> None:
             return
         [user] = await (
             await conn.execute(
-                "INSERT INTO users (email, name, password_hash) VALUES (%s, 'Demo', %s)"
-                " ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash RETURNING id",
+                "INSERT INTO users (email, name, password_hash, is_site_admin) VALUES (%s, 'Demo', %s, true)"
+                " ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash,"
+                " is_site_admin = true RETURNING id",
                 [email, await hash_password(os.environ["DEMO_PASSWORD"])],
             )
         ).fetchone()

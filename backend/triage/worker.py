@@ -20,10 +20,12 @@ DETECT_EVERY = 5
 LOOK_FOR_WORK_EVERY = 1
 NOTIFY_EVERY = 2
 CLEAN_UP_EVERY = 3600
+BEAT_EVERY = 15
 
 
 async def run_loops(pool: AsyncConnectionPool, settings: Settings) -> None:
     async with asyncio.TaskGroup() as loops:
+        loops.create_task(_repeat("heartbeat", BEAT_EVERY, lambda: beat(pool, settings)))
         loops.create_task(_repeat("detector", DETECT_EVERY, lambda: detect_all(pool, datetime.now(UTC))))
         loops.create_task(_repeat("notifier", NOTIFY_EVERY, lambda: notify(pool, settings.app_url)))
         loops.create_task(_repeat("cleanup", CLEAN_UP_EVERY, lambda: clean_up(pool, datetime.now(UTC))))
@@ -42,6 +44,17 @@ async def run_loops(pool: AsyncConnectionPool, settings: Settings) -> None:
                 LOOK_FOR_WORK_EVERY,
                 lambda: investigate_next(pool, client, settings.agent_model, settings.ai_daily_cap_usd),
             )
+        )
+
+
+async def beat(pool: AsyncConnectionPool, settings: Settings) -> None:
+    """Tells the site admin's overview that a worker runs, and what it goes by."""
+    async with pool.connection() as conn:
+        await conn.execute(
+            "INSERT INTO worker_beat (at, investigates, daily_cap_usd) VALUES (now(), %s, %s)"
+            " ON CONFLICT (one) DO UPDATE SET at = excluded.at, investigates = excluded.investigates,"
+            " daily_cap_usd = excluded.daily_cap_usd",
+            [settings.anthropic_api_key is not None, settings.ai_daily_cap_usd],
         )
 
 

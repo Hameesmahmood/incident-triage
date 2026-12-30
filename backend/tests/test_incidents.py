@@ -95,18 +95,18 @@ async def test_roles_and_other_workspaces(shop, incident, signed_up):
     assert (await shop.patch(path, json={"assignee_id": stranger.user["id"]})).status_code == 400
 
 
-async def test_a_hosted_app_runs_the_model_only_for_listed_accounts(app, shop, incident):
+async def test_a_hosted_app_runs_the_model_only_for_allowed_accounts(app, shop, incident):
     original = app.state.settings
     start = f"{shop.ws}/incidents/{incident['id']}/investigations"
     try:
-        app.state.settings = replace(original, live_run_emails=frozenset(["someone@example.com"]))
+        app.state.settings = replace(original, live_runs_open=False)
         assert (await shop.post(start)).status_code == 403
         assert (await shop.patch(shop.ws, json={"auto_investigate": True})).status_code == 403
         assert (await shop.patch(shop.ws, json={"auto_investigate": False})).status_code == 200
         # The daily limit is what holds the spending back, so raising it is spending too.
         assert (await shop.patch(shop.ws, json={"ai_daily_cap_usd": "50.00"})).status_code == 403
         assert (await shop.patch(shop.ws, json={"ai_daily_cap_usd": "0.50"})).status_code == 200
-        app.state.settings = replace(original, live_run_emails=frozenset([shop.user["email"]]))
+        app.state.settings = replace(original, live_runs_open=True)
         assert (await shop.patch(shop.ws, json={"auto_investigate": True})).status_code == 200
         assert (await shop.post(start)).status_code == 201
     finally:

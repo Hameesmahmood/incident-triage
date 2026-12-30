@@ -18,9 +18,11 @@ from psycopg.types.json import Jsonb
 from triage.errors import ApiError, not_found
 
 SESSION_COOKIE = "session"
-LIVE_RUNS_LISTED = "This demo only runs live investigations for listed accounts"
+AI_PAUSED = "This site's admin has paused investigations in this workspace"
+NO_LIVE_RUNS = "Live investigations are only on for accounts that this site's admin has allowed"
 ROLES = ("viewer", "responder", "admin", "owner")
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+RESET_HOURS = 24
 
 _hasher = PasswordHasher()
 # Verified against when the email is unknown, so a login takes the same time either way.
@@ -94,6 +96,8 @@ class User:
     email: str
     name: str
     is_visitor: bool
+    is_site_admin: bool
+    live_runs: bool
 
 
 async def start_session(conn: AsyncConnection, response: Response, request: Request, user_id: UUID) -> None:
@@ -119,12 +123,21 @@ async def current_user(request: Request, conn: Db) -> User:
     if token:
         row = await (
             await conn.execute(
-                "SELECT u.id, u.email, u.name, u.is_visitor FROM sessions s JOIN users u ON u.id = s.user_id"
-                " WHERE s.token_hash = %s AND s.expires_at > now()",
+                "SELECT u.id, u.email, u.name, u.is_visitor, u.is_site_admin, u.live_runs,"
+                " coalesce(u.last_seen_at < now() - interval '10 minutes', true) AS away"
+                " FROM sessions s JOIN users u ON u.id = s.user_id"
+                " WHERE s.token_hash = %s AND s.expires_at > now() AND u.disabled_at IS NULL",
                 [token_hash(token)],
             )
         ).fetchone()
         if row:
+            if row.pop("away"):
+                # Requests come several at a time. One of them writes it, and the others don't wait.
+                await conn.execute(
+                    "UPDATE users SET last_seen_at = now() WHERE id ="
+                    " (SELECT id FROM users WHERE id = %s FOR NO KEY UPDATE SKIP LOCKED)",
+                    [row["id"]],
+                )
             # Every route that changes something needs the caller, so this one rule covers them all.
             if request.method not in SAFE_METHODS:
                 if row["is_visitor"]:
@@ -139,6 +152,38 @@ async def current_user(request: Request, conn: Db) -> User:
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+async def site_admin(user: CurrentUser) -> User:
+    """Everyone else gets the answer of a page that isn't there."""
+    if not user.is_site_admin:
+        raise not_found("Page")
+    return user
+
+
+SiteAdmin = Annotated[User, Depends(site_admin)]
+
+
+async def new_reset_link(conn: AsyncConnection, user_id: UUID) -> dict:
+    """The token of a link that sets a new password, once. It replaces any earlier one."""
+    token, digest = new_token()
+    row = await (
+        await conn.execute(
+            "INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (%s, %s, now() + %s)"
+            " ON CONFLICT (user_id) DO UPDATE"
+            " SET token_hash = excluded.token_hash, expires_at = excluded.expires_at RETURNING expires_at",
+            [user_id, digest, timedelta(hours=RESET_HOURS)],
+        )
+    ).fetchone()
+    return {"token": token, **row}
+
+
+async def log_as_site(conn: AsyncConnection, actor: str, action: str, target: str, **detail) -> None:
+    """Into the history of the whole site. Part of the caller's transaction, so neither happens alone."""
+    await conn.execute(
+        "INSERT INTO site_admin_log (actor, action, target, detail) VALUES (%s, %s, %s, %s)",
+        [actor, action, target, Jsonb(detail)],
+    )
+
+
 @dataclass(frozen=True)
 class Member:
     user: User
@@ -150,10 +195,9 @@ class Member:
             raise ApiError(403, "forbidden", f"This needs the {minimum} role or higher")
 
 
-def require_listed(request: Request, user: User, message: str) -> None:
-    """On the hosted demo anyone can sign up, so what costs money or space is kept to listed accounts."""
-    allowed = request.app.state.settings.live_run_emails
-    if allowed is not None and user.email not in allowed:
+def require_live_runs(request: Request, user: User, message: str) -> None:
+    """Anyone can sign up on a public host, so what costs money or space needs a site admin's permission."""
+    if not (request.app.state.settings.live_runs_open or user.live_runs):
         raise ApiError(403, "forbidden", message)
 
 

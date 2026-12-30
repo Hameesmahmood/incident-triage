@@ -25,6 +25,11 @@ class Signup(BaseModel):
     password: str = Field(min_length=10, max_length=256)
 
 
+class NewPassword(BaseModel):
+    token: str = Field(max_length=100)
+    password: str = Field(min_length=10, max_length=256)
+
+
 class Login(BaseModel):
     email: EmailStr
     password: str = Field(max_length=256)
@@ -39,9 +44,6 @@ async def signup(body: Signup, request: Request, response: Response):
     state = request.app.state
     await spend_shared(state.pool, (state.limits.signup, address(request)))
     password_hash = await hash_password(body.password)
-    # Addresses aren't checked by email, so whoever signed up with a listed one would get what it may do.
-    if body.email.lower() in (request.app.state.settings.live_run_emails or ()):
-        raise _taken()
     try:
         async with request.app.state.pool.connection() as conn:
             user = await (
@@ -69,13 +71,41 @@ async def login(body: Login, request: Request, response: Response):
     )
     async with pool.connection() as conn:
         row = await (
-            await conn.execute("SELECT id, email, name, password_hash FROM users WHERE email = %s", [email])
+            await conn.execute(
+                "SELECT id, email, name, password_hash, disabled_at FROM users WHERE email = %s", [email]
+            )
         ).fetchone()
     if not await verify_password(row["password_hash"] if row else None, body.password):
         raise ApiError(401, "invalid_credentials", "Email or password is wrong")
+    if row["disabled_at"]:
+        raise ApiError(403, "account_disabled", "This account is turned off. Ask whoever runs this site")
     async with pool.connection() as conn:
         await start_session(conn, response, request, row["id"])
     return {"user": {k: row[k] for k in ("id", "email", "name")}}
+
+
+# The token travels in the body, not the path, so it doesn't end up in access logs.
+@router.post("/auth/reset", status_code=204)
+async def reset_password(body: NewPassword, request: Request):
+    """Set a new password with a link from a site admin. It works once, and ends every session."""
+    pool, digest = request.app.state.pool, token_hash(body.token)
+    await spend_shared(pool, (request.app.state.limits.login_address, address(request)))
+    find = "SELECT user_id FROM password_resets WHERE token_hash = %s AND expires_at > now()"
+    invalid = ApiError(404, "reset_invalid", "This link is invalid, used or expired")
+    async with pool.connection() as conn:
+        if await (await conn.execute(find, [digest])).fetchone() is None:
+            raise invalid
+    password_hash = await hash_password(body.password)
+    async with pool.connection() as conn:
+        # The account first, as the site admin's routes do, so that the two can't block each other.
+        user = await (
+            await conn.execute(f"SELECT id FROM users WHERE id = ({find}) FOR UPDATE", [digest])  # noqa: S608
+        ).fetchone()
+        used = await conn.execute("DELETE FROM password_resets WHERE token_hash = %s", [digest])
+        if user is None or used.rowcount == 0:
+            raise invalid
+        await conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", [password_hash, user["id"]])
+        await conn.execute("DELETE FROM sessions WHERE user_id = %s", [user["id"]])
 
 
 _VISITOR = "SELECT id FROM users WHERE is_visitor"

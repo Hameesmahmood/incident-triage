@@ -94,7 +94,7 @@ async def test_who_may_break_the_shop(app, connected, signed_up):
     assert (await viewer.get(path)).status_code == 200
     assert (await viewer.post(path, json={"category": "deadlock"})).status_code == 403
     assert (await viewer.delete(f"{path}/active")).status_code == 403
-    app.state.settings = replace(app.state.settings, live_run_emails=frozenset(["someone@example.com"]))
+    app.state.settings = replace(app.state.settings, live_runs_open=False)
     assert (await connected.post(path, json={"category": "deadlock"})).status_code == 403
     assert (await connected.post(path, json={"category": "gremlins"})).status_code == 400
 

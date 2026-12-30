@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, StringConstraints
 
-from triage.auth import CurrentMember, Db, audit, new_token, require_listed
+from triage.auth import CurrentMember, Db, audit, new_token, require_live_runs
 from triage.cursors import read_cursor, write_cursor
 from triage.errors import not_found
 
@@ -21,7 +21,7 @@ class NewIngestToken(BaseModel):
 @router.post("/ingest-tokens", status_code=201)
 async def create_ingest_token(body: NewIngestToken, request: Request, m: CurrentMember, conn: Db):
     m.require("admin")
-    require_listed(request, m.user, "This demo doesn't take telemetry from new accounts")
+    require_live_runs(request, m.user, "Only accounts that this site's admin has allowed can connect systems")
     token, digest = new_token()
     row = await (
         await conn.execute(
