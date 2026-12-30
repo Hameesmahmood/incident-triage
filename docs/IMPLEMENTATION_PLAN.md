@@ -272,13 +272,12 @@ that can't do something, `404` for another workspace's data (never a hint that i
   checked against the name. Redirects aren't followed, and what the receiver answers isn't read.
 - Limits per address on sign-in (60 in 15 minutes), sign-up (20 an hour) and the demo (300 an hour); on
   sign-ins to one account, 20 in 15 minutes from one address and 100 from all together; 300 changes an hour
-  per person; and per workspace on ingest. At most two passwords are hashed at a time. They count in the memory of the one API process; more processes would need a shared count.
+  per person; and per workspace on ingest. At most two passwords are hashed at a time. Sign-ins and sign-ups are counted in Postgres, because the host may run several API processes; the other limits count in each process's memory, so there they are looser.
   This closes what the first security pass (21 Dec) found open: guessing passwords without a limit, unbounded
   Argon2 work, and testing at speed which emails have accounts.
 - Ingest bodies are capped at 4 MB before and after decompression and 10,000 records, all others at 256 KB.
 - The caller's address comes from `X-Forwarded-For`, and only as many entries of it count as there are
-  proxies of our own. The web host adds a secret to what it passes on (`EDGE_SECRET`), so a caller who goes
-  straight to the API can't pass an entry of their own off as the web host's.
+  proxies of our own.
 - Hosted demo: visitors open a read-only demo workspace with recorded investigations. They share one account,
   whose every change is refused before a route sees it. Live AI runs, alerts and
   new ingest tokens are allowed only for accounts on an allow-list (`LIVE_RUN_EMAILS`), and AI runs also
@@ -319,18 +318,17 @@ compose.yaml   .github/workflows/ci.yml
 
 ## Hosting (free tier)
 
-- **Web on Vercel** ([web/vercel.json](../web/vercel.json)), with a rewrite that forwards `/api/*` to the
-  backend, so the browser sees one origin and `SameSite=Lax` session cookies just work. Locally, Vite's dev
-  proxy does the same.
-- **Backend as one free service** (api with the worker loops inside) on Render ([render.yaml](../render.yaml)),
-  and **one free Postgres** on Neon holding the demo recordings (80 MB of the free 1 GB). Render's own free
-  Postgres is deleted after 30 days. The service gets 0.1 CPU and sleeps after 15 minutes without visitors;
-  Render says waking takes about a minute. To keep that short, Python's own files are compiled into the image
-  and the Anthropic SDK is loaded only where there is a key: 669 modules to load instead of 4,492. Rehearsed
-  on the laptop with those limits, the app started in 28 seconds.
-- **No Anthropic key on the hosted demo.** It shows recorded investigations, so nobody can spend anything there.
-- **Nothing is cached on the way:** the API answers with `Cache-Control: no-store`, because Vercel caches what
-  an origin allows.
+- **Everything on Vercel's free plan** ([vercel.json](../vercel.json)): the web app as static files and the API
+  as a Python function in Frankfurt, on one address, so `SameSite=Lax` session cookies just work. Locally,
+  Vite's dev proxy does the same. The first plan was Render for the API, but it wants a payment card even for
+  a free service.
+- **One free Postgres on Neon,** also in Frankfurt, holding the demo recordings (80 MB of the free 1 GB).
+- **No background loops there.** A function only runs while it answers a request, so the hosted copy doesn't
+  detect, investigate, send alerts or clean up. The demo needs none of it, and nobody there can send
+  telemetry. A full installation needs a host that keeps the worker running, as `compose.yaml` does.
+- **No Anthropic key there,** so nobody can spend anything. The SDK is loaded only where there is a key, which
+  makes the start quicker: 669 modules to load instead of 4,492.
+- **Nothing is cached on the way:** the API answers with `Cache-Control: no-store`.
 - **Ingest decodes OTLP protobuf,** gzipped or not, as the Python exporters send it.
 - **Behind a transaction pooler:** no server-side prepared statements (set off in the pool), and
   migrations run over the direct database URL, because their session-level advisory lock needs one

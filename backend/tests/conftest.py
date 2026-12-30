@@ -43,7 +43,7 @@ async def clean(database_url, app):
     app.state.limits = Limits()
     yield
     async with await AsyncConnection.connect(database_url, autocommit=True) as conn:
-        await conn.execute("TRUNCATE users, workspaces RESTART IDENTITY CASCADE")
+        await conn.execute("TRUNCATE users, workspaces, rate_limits RESTART IDENTITY CASCADE")
 
 
 @pytest.fixture

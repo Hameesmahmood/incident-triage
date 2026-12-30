@@ -10,7 +10,8 @@ from fastapi import Request
 from tests.telemetry import Telemetry
 from triage import auth
 from triage.config import Settings
-from triage.limits import Limit, Limits, address
+from triage.errors import ApiError
+from triage.limits import Limit, Limits, SharedLimit, address, spend_shared
 
 
 @pytest.fixture
@@ -62,23 +63,43 @@ async def test_one_address_can_not_try_many_accounts(app, client, limits):
     assert [await attempt(n, f"2001:db8:0:1::{n}") for n in (5, 6, 7)] == [401, 401, 429]
 
 
+async def test_several_processes_count_sign_ins_and_sign_ups_together(app, client, limits):
+    body = {"name": "A", "password": "correct horse 1"}
+    codes = []
+    for n in range(3):
+        app.state.limits = Limits()  # as another process has
+        app.state.limits.login_pair.most, app.state.limits.signup.most = 2, 2
+        up = await client().post("/api/auth/signup", json={"email": f"{n}@example.org", **body})
+        codes.append(((await _login(client)).status_code, up.status_code))
+    assert codes == [(401, 201), (401, 201), (429, 429)]
+
+
+async def test_a_shared_limit_starts_again_and_leaves_nothing_behind(app, monkeypatch):
+    clock = [1200.0]
+    monkeypatch.setattr(time, "time", lambda: clock[0])
+    one = SharedLimit("test", 1, 60)
+    await spend_shared(app.state.pool, (one, "a"))
+    with pytest.raises(ApiError):
+        await spend_shared(app.state.pool, (one, "a"))
+    clock[0] += 60
+    await spend_shared(app.state.pool, (one, "b"))
+    async with app.state.pool.connection() as conn:
+        rows = await (await conn.execute("SELECT key FROM rate_limits")).fetchall()
+    assert [r["key"] for r in rows] == ["test b"]
+
+
 def _from(app, hops: int, peer: str = "192.0.2.1", **headers) -> str:
-    app.state.settings = replace(app.state.settings, proxy_hops=hops, edge_secret="from the web host")  # noqa: S106
+    app.state.settings = replace(app.state.settings, proxy_hops=hops)
     raw = [(k.replace("_", "-").encode(), v.encode()) for k, v in headers.items()]
     return address(Request({"type": "http", "app": app, "headers": raw, "client": (peer, 1)}))
 
 
-def test_calling_the_backend_past_the_web_host_does_not_let_a_caller_choose_an_address(app, limits):
-    # Through the web host: it writes the caller, and the backend's own host adds the web host's address.
-    through = {"x_forwarded_for": "203.0.113.7, 192.0.2.9", "x_edge_secret": "from the web host"}
-    assert _from(app, 2, **through) == "203.0.113.7"
-    # Straight to the backend there is one proxy less, so the first entry is the caller's own invention.
-    for wrong in ({}, {"x_edge_secret": "a guess"}, {"x_edge_secret": "ü"}):
-        assert _from(app, 2, x_forwarded_for="203.0.113.7, 198.51.100.4", **wrong) == "198.51.100.4"
-    assert _from(app, 1, x_forwarded_for="203.0.113.7") == "192.0.2.1"
-    # Not an address at all: long made-up ones would fill the memory.
-    assert _from(app, 2, x_forwarded_for="x" * 5000) == "192.0.2.1"
-    assert _from(app, 2, x_forwarded_for="::ffff:198.51.100.4") == "198.51.100.4"
+def test_a_caller_does_not_choose_the_address_they_are_counted_by(app, limits):
+    assert _from(app, 1, x_forwarded_for="198.51.100.9, 203.0.113.7") == "203.0.113.7"
+    assert _from(app, 0, x_forwarded_for="203.0.113.7") == "192.0.2.1"
+    # Not an address at all: long made-up ones would fill the database.
+    assert _from(app, 1, x_forwarded_for="x" * 5000) == "192.0.2.1"
+    assert _from(app, 1, x_forwarded_for="::ffff:198.51.100.4") == "198.51.100.4"
 
 
 async def test_bodies_and_changes_have_limits(client, signed_up, limits):
@@ -99,7 +120,7 @@ async def test_bodies_and_changes_have_limits(client, signed_up, limits):
 
 
 async def test_accounts_and_telemetry_have_limits_too(client, shop, limits):
-    limits.signup.most = 1
+    limits.signup.most = 2  # the shop's owner was the first
     body = {"name": "A", "password": "correct horse 1"}
     codes = [
         (await client().post("/api/auth/signup", json={"email": f"{n}@example.org", **body})).status_code

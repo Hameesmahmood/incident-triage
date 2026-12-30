@@ -14,7 +14,7 @@ from triage.auth import (
     verify_password,
 )
 from triage.errors import ApiError, not_found
-from triage.limits import address
+from triage.limits import address, spend_shared
 
 router = APIRouter(prefix="/api")
 
@@ -36,7 +36,8 @@ def _taken() -> ApiError:
 
 @router.post("/auth/signup", status_code=201)
 async def signup(body: Signup, request: Request, response: Response):
-    request.app.state.limits.signup.spend(address(request))
+    state = request.app.state
+    await spend_shared(state.pool, (state.limits.signup, address(request)))
     password_hash = await hash_password(body.password)
     # Addresses aren't checked by email, so whoever signed up with a listed one would get what it may do.
     if body.email.lower() in (request.app.state.settings.live_run_emails or ()):
@@ -60,9 +61,12 @@ async def signup(body: Signup, request: Request, response: Response):
 async def login(body: Login, request: Request, response: Response):
     email, pool = body.email.lower(), request.app.state.pool
     limits, caller = request.app.state.limits, address(request)
-    limits.login_address.spend(caller)
-    limits.login_pair.spend((email, caller))
-    limits.login_account.spend(email)
+    await spend_shared(
+        pool,
+        (limits.login_address, caller),
+        (limits.login_pair, f"{email} {caller}"),
+        (limits.login_account, email),
+    )
     async with pool.connection() as conn:
         row = await (
             await conn.execute("SELECT id, email, name, password_hash FROM users WHERE email = %s", [email])

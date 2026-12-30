@@ -46,7 +46,6 @@ When it runs somewhere public, these settings matter. The backend reads them fro
 | `LIVE_RUN_EMAILS` | The accounts, separated by commas, that may start investigations, connect systems and add alerts. Unset, nobody may, unless `COOKIE_SECURE=0`. Create an account first and list it after: nobody can sign up with a listed address. |
 | `AI_DAILY_CAP_USD` | The most all workspaces together may spend on AI in a day (UTC). |
 | `PROXY_HOPS` | How many proxies a request from the web app passes, each adding to `X-Forwarded-For`. The limits on sign-ins and sign-ups count by the address this gives. |
-| `EDGE_SECRET` | A long random text that the host of the web app adds to each request as `X-Edge-Secret`. A request without it came straight to the API and passed one proxy less. |
 | `RUN_WORKER_IN_API=1` | Runs the detector, the investigator, the alerts and the cleanup inside the API, for hosts that give one process. |
 
 How the agent is measured, and how to run that: [eval/README.md](eval/README.md).

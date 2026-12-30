@@ -27,8 +27,6 @@ class Settings:
     app_url: str = "http://localhost:5173"
     # How many proxies of our own a request from the web app passes, each adding to X-Forwarded-For.
     proxy_hops: int = 0
-    # What the web host adds as X-Edge-Secret. A request without it went past that host, straight to us.
-    edge_secret: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -50,5 +48,4 @@ class Settings:
             worker_in_api=os.environ.get("RUN_WORKER_IN_API") == "1",
             app_url=(os.environ.get("APP_URL") or cls.app_url).rstrip("/"),
             proxy_hops=int(os.environ.get("PROXY_HOPS") or 0),
-            edge_secret=os.environ.get("EDGE_SECRET") or None,
         )
