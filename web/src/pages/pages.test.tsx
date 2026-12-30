@@ -456,9 +456,15 @@ test('the overview says what needs attention', async () => {
   expect(screen.getByText('900 MB of 1 GB, 88% full')).toHaveClass('warn')
   cleanup()
   const worker = { at: '2026-12-30T10:00:00Z', running: true, investigates: true, daily_cap_usd: '5.00' }
-  open('/admin', asBoss({ 'GET /admin/overview': { ...overview, worker } }))
+  const failed = [{ id: 'i1', at: '2026-12-30T09:00:00Z', reason: 'The model’s API could not be reached.', workspace_id: 'w2', workspace: 'Shared' }]
+  const investigations = { waiting: 2, waiting_since: '2026-12-20T10:00:00Z', failed }
+  open('/admin', asBoss({ 'GET /admin/overview': { ...overview, worker, investigations } }))
   await screen.findByText('Running')
   expect(screen.getByText('$0.25 of $5.00')).toBeInTheDocument()
+  expect(screen.getByText(/^2, the oldest since/)).toBeInTheDocument()
+  expect(screen.getByText('Only for accounts you allow')).toBeInTheDocument()
+  expect(screen.getByText('The model’s API could not be reached.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Shared' })).toHaveAttribute('href', '/admin/workspaces/w2')
 })
 
 test('a reset link needs the admin’s own password, and is shown once made', async () => {

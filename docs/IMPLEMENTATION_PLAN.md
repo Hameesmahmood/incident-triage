@@ -289,7 +289,9 @@ that can't do something, `404` for another workspace's data (never a hint that i
   shared account or delete its workspace. Every action is written, in the same transaction, to a history the app can only add to, and a change to a
   workspace also to that workspace's own audit log. Reset links are stored hashed, work once, for 24 hours, and
   end every session of the account. The token is in the part of the link after `#`, which browsers don't send.
-- Reviewed on 21 and 29 Dec with the `security-audit` skill. Left open on purpose: five
+- Reviewed on 21, 29 and 30 Dec with the `security-audit` skill. The last one, of Site admin, found that a sign-in
+  under way could outlive a password reset; that is closed. Left open on purpose: a workspace that already
+  investigates by itself goes on when its owner may no longer start runs, until a site admin pauses it; five
   addresses together can still use up one account's sign-ins for 15 minutes, someone with a whole /48 of IPv6
   counts as many addresses, and a bare link in an alert to Slack stays clickable.
 
