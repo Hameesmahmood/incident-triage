@@ -392,6 +392,9 @@ dl.facts dt { color: var(--quiet); }
   .spans button { grid-template-columns: 40% minmax(0, 1fr); }
 }
 @media (max-width: 52rem) {
+  /* Three passes make twelve dots, too wide next to the count on a phone. */
+  .pips { flex-direction: column; align-items: start; gap: 0.25rem; }
+  .pips svg { block-size: 0.5rem; inline-size: auto; }
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .rail { position: static; block-size: auto; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; }
   .rail .workspace { flex: 0 1 14rem; min-inline-size: 0; }
