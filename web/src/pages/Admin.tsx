@@ -91,7 +91,7 @@ export function Overview() {
             </div>
             <div>
               <dt>Investigations waiting</dt>
-              <dd>{now.investigations.waiting_since ? `${now.investigations.waiting}, the oldest since ${ago(now.investigations.waiting_since)}` : 'None'}</dd>
+              <dd>{now.investigations.waiting_since ? `${now.investigations.waiting}, the oldest from ${ago(now.investigations.waiting_since)}` : 'None'}</dd>
             </div>
             <div>
               <dt>Spent on AI today (UTC)</dt>

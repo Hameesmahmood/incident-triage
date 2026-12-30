@@ -461,7 +461,7 @@ test('the overview says what needs attention', async () => {
   open('/admin', asBoss({ 'GET /admin/overview': { ...overview, worker, investigations } }))
   await screen.findByText('Running')
   expect(screen.getByText('$0.25 of $5.00')).toBeInTheDocument()
-  expect(screen.getByText(/^2, the oldest since/)).toBeInTheDocument()
+  expect(screen.getByText(/^2, the oldest from/)).toBeInTheDocument()
   expect(screen.getByText('Only for accounts you allow')).toBeInTheDocument()
   expect(screen.getByText('The model’s API could not be reached.')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Shared' })).toHaveAttribute('href', '/admin/workspaces/w2')
