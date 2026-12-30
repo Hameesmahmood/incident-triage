@@ -6,7 +6,7 @@ export type Confidence = 'low' | 'medium' | 'high'
 
 export type Me = {
   /** The visitor is the account everyone shares to look at the demo. */
-  user: { id: string; name: string; email: string; is_visitor: boolean }
+  user: { id: string; name: string; email: string; is_visitor: boolean; is_site_admin: boolean }
   workspaces: { id: string; name: string; role: Role; is_demo: boolean }[]
 }
 
@@ -178,3 +178,53 @@ export type AuditEntry = {
   /** The person it was done to. */
   member: string | null
 }
+
+/* What a site admin sees. */
+export type Account = {
+  id: string
+  name: string
+  email: string
+  created_at: string
+  last_seen_at: string | null
+  disabled_at: string | null
+  is_visitor: boolean
+  is_site_admin: boolean
+  live_runs: boolean
+  workspace_count: number
+}
+export type AccountDetail = Account & {
+  sessions: number
+  reset_expires_at: string | null
+  workspaces: { id: string; name: string; role: Role; members: number }[]
+}
+
+export type SiteWorkspace = {
+  id: string
+  name: string
+  created_at: string
+  is_demo: boolean
+  ai_daily_cap_usd: string | number
+  ai_paused: boolean
+  members: number
+  owners: { id: string; name: string; email: string }[]
+  records: number
+  incidents: number
+  /** In the last 30 days. */
+  spent_usd: string | number
+}
+
+export type Overview = {
+  worker: { at: string | null; running: boolean; investigates: boolean | null; daily_cap_usd: string | number | null }
+  investigations: {
+    waiting: number
+    waiting_since: string | null
+    failed: { id: string; at: string; reason: string | null; workspace_id: string; workspace: string }[]
+  }
+  spent_today_usd: string | number
+  database: { bytes: number; limit_bytes: number | null }
+  accounts: { total: number; new: number; disabled: number }
+  workspaces: number
+  live_runs_open: boolean
+}
+
+export type SiteEntry = { id: number; at: string; actor: string; action: string; target: string; detail: Record<string, unknown> }

@@ -4,7 +4,7 @@ import { api } from '../api'
 import { Empty, ErrorNote, Icon, Loading } from '../components/ui'
 import { useHere } from '../queries'
 import type { AuditEntry } from '../types'
-import { dayAndTime, deed } from '../words'
+import { dayAndTime, deed, doer } from '../words'
 
 export default function AuditLog() {
   const { ws } = useHere()
@@ -40,7 +40,7 @@ export default function AuditLog() {
             {rows.map((e) => (
               <tr key={e.id}>
                 <td>
-                  <strong>{e.actor ?? 'Someone who has left'}</strong> {deed(e)}
+                  <strong>{doer(e)}</strong> {deed(e)}
                 </td>
                 <td className="number">
                   <time dateTime={e.at}>{dayAndTime(e.at)}</time>

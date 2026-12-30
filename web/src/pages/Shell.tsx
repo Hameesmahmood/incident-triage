@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } 
 import { api, ApiError } from '../api'
 import { ErrorNote, Icon } from '../components/ui'
 import { useMe, type Here } from '../queries'
+import type { Me } from '../types'
 
 const LAST = 'triage.workspace'
 const lastWorkspace = () => {
@@ -52,9 +53,14 @@ export function Home() {
   return <Navigate to={known ? `/w/${known.id}/incidents` : '/new'} replace />
 }
 
-export default function Shell() {
-  const me = useMe().data!
-  const { ws: id } = useParams()
+export const Missing = () => (
+  <main className="alone">
+    <h1>There’s no page here</h1>
+    <Link to="/">Go to your incidents</Link>
+  </main>
+)
+
+export function Account({ user }: { user: Me['user'] }) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const signOut = useMutation({
@@ -64,6 +70,20 @@ export default function Shell() {
       void navigate('/signin')
     },
   })
+  return (
+    <div className="account">
+      <span title={user.email}>{user.name}</span>
+      <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+        Sign out
+      </button>
+    </div>
+  )
+}
+
+export default function Shell() {
+  const me = useMe().data!
+  const { ws: id } = useParams()
+  const navigate = useNavigate()
   const ws = me.workspaces.find((w) => w.id === id)
   useEffect(() => {
     try {
@@ -113,11 +133,13 @@ export default function Shell() {
             </NavLink>
           ))}
         </nav>
-        <div className="account">
-          <span title={me.user.email}>{me.user.name}</span>
-          <button type="button" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            Sign out
-          </button>
+        <div className="foot">
+          {me.user.is_site_admin && (
+            <Link to="/admin">
+              <Icon name="admin" /> Site admin
+            </Link>
+          )}
+          <Account user={me.user} />
         </div>
       </header>
       <main id="main" tabIndex={-1}>

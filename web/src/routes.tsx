@@ -1,21 +1,17 @@
-import { Link, Navigate, type RouteObject } from 'react-router'
-import { Invite, NewWorkspace, SignIn, SignUp } from './pages/Account'
+import { Navigate, type RouteObject } from 'react-router'
+import { Invite, NewWorkspace, Reset, SignIn, SignUp } from './pages/Account'
 import Accuracy from './pages/Accuracy'
+import Admin, { History, Overview } from './pages/Admin'
+import { AdminUser, AdminUsers } from './pages/AdminUsers'
+import { AdminWorkspace, AdminWorkspaces } from './pages/AdminWorkspaces'
 import AuditLog from './pages/AuditLog'
 import Incident, { Findings } from './pages/Incident'
 import Incidents from './pages/Incidents'
 import Lab from './pages/Lab'
 import Logs from './pages/Logs'
 import Settings from './pages/Settings'
-import Shell, { Home, SignedIn } from './pages/Shell'
+import Shell, { Home, Missing, SignedIn } from './pages/Shell'
 import Trace from './pages/Trace'
-
-const missing = (
-  <main className="alone">
-    <h1>There’s no page here</h1>
-    <Link to="/">Go to your incidents</Link>
-  </main>
-)
 
 const broken = (
   <main className="alone">
@@ -31,12 +27,26 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/signin', element: <SignIn /> },
       { path: '/signup', element: <SignUp /> },
+      { path: '/reset', element: <Reset /> },
       {
         element: <SignedIn />,
         children: [
           { path: '/', element: <Home /> },
           { path: '/new', element: <NewWorkspace /> },
           { path: '/invite', element: <Invite /> },
+          {
+            path: '/admin',
+            element: <Admin />,
+            children: [
+              { index: true, element: <Overview /> },
+              { path: 'users', element: <AdminUsers /> },
+              { path: 'users/:id', element: <AdminUser /> },
+              { path: 'workspaces', element: <AdminWorkspaces /> },
+              { path: 'workspaces/:id', element: <AdminWorkspace /> },
+              { path: 'history', element: <History /> },
+              { path: '*', element: <Missing /> },
+            ],
+          },
           {
             path: '/w/:ws',
             element: <Shell />,
@@ -60,7 +70,7 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      { path: '*', element: missing },
+      { path: '*', element: <Missing /> },
     ],
   },
 ]

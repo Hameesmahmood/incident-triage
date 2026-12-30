@@ -61,6 +61,7 @@ export function SignIn() {
           {send.isPending ? 'Signing in' : 'Sign in'}
         </button>
       </form>
+      <p className="quiet">Forgot your password? Ask whoever runs this site for a reset link.</p>
       <p>
         New here?{' '}
         <Link to="/signup" state={{ next }}>
@@ -107,6 +108,45 @@ export function SignUp() {
           Sign in
         </Link>
       </p>
+    </main>
+  )
+}
+
+export function Reset() {
+  // After the #, as with an invite, so that the token stays out of every server's logs.
+  const [token] = useState(() => window.location.hash.slice(1))
+  const client = useQueryClient()
+  const save = useMutation({
+    mutationFn: (password: string) => api('/auth/reset', { method: 'POST', body: { token, password } }),
+    onSuccess: () => client.clear(),
+  })
+  if (save.isSuccess)
+    return (
+      <main className="alone">
+        <About />
+        <h1>Your password is changed</h1>
+        <p>You were signed out everywhere. Sign in with the new one.</p>
+        <Link to="/signin">Sign in</Link>
+      </main>
+    )
+  return (
+    <main className="alone">
+      <About />
+      <h1>Choose a new password</h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          save.mutate(String(new FormData(e.currentTarget).get('password')))
+        }}
+      >
+        <Field label="New password" hint="At least 10 characters.">
+          <input name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={256} autoFocus />
+        </Field>
+        <ErrorNote error={save.error} />
+        <button className="primary" disabled={save.isPending}>
+          Change password
+        </button>
+      </form>
     </main>
   )
 }

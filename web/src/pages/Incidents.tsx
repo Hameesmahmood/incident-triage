@@ -84,7 +84,7 @@ export default function Incidents() {
       {list.isPending ? (
         <Loading label="Loading incidents" rows={6} />
       ) : rows?.length ? (
-        <table className="incidents">
+        <table className="rows incidents">
           <thead>
             <tr>
               <th>Incident</th>

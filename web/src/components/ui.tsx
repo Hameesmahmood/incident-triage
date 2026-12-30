@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError } from '../api'
 import type { Severity, Status } from '../types'
 
@@ -13,6 +13,11 @@ const ICONS = {
   check: 'M4 10.5l4 4 8-9',
   cross: 'M5 5l10 10M15 5L5 15',
   copy: 'M7 7h9v9H7zM4 13V4h9',
+  overview: 'M3.5 4h13v12h-13zM3.5 8.5h13M8.5 8.5V16',
+  users: 'M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 17c0-3 2.4-4.8 5.5-4.8S13 14 13 17M13 3.8a3 3 0 0 1 0 5.4M15 12.6c1.9.6 3 2.2 3 4.4',
+  workspaces: 'M3 3h5.5v5.5H3zM11.5 3H17v5.5h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z',
+  history: 'M10 3a7 7 0 1 1-6.6 4.7M3 3.5v4.3h4.3M10 6.5V10l2.5 2',
+  admin: 'M10 2.5l6 2.2v4.6c0 4-2.5 6.8-6 8.2-3.5-1.4-6-4.2-6-8.2V4.7zM7.3 10l2 2 3.5-4',
   search: 'M9 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11M13 13l4 4',
 }
 export function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -116,6 +121,43 @@ export function Sure({ ask, sure, busy, go }: { ask: string; sure: string; busy:
         Keep
       </button>
     </span>
+  )
+}
+
+/** Asks for the password again, in place, before what only its owner should do. */
+export function WithPassword({ ask, sure, go, error }: { ask: string; sure: string; go: (password: string) => Promise<unknown>; error: unknown }) {
+  const [asked, setAsked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (!asked)
+    return (
+      <div>
+        <button type="button" onClick={() => setAsked(true)}>
+          {ask}
+        </button>
+      </div>
+    )
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setBusy(true)
+    go(String(new FormData(e.currentTarget).get('password')))
+      .then(() => setAsked(false), () => {}) // The error is shown below.
+      .finally(() => setBusy(false))
+  }
+  return (
+    <form onSubmit={submit}>
+      <Field label="Your password" hint="To be sure it’s you.">
+        <input name="password" type="password" autoComplete="current-password" required maxLength={256} autoFocus />
+      </Field>
+      <ErrorNote error={error} />
+      <div className="actions">
+        <button type="submit" className="danger" disabled={busy}>
+          {sure}
+        </button>
+        <button type="button" className="link" onClick={() => setAsked(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
 

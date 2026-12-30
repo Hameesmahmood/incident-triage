@@ -1,4 +1,4 @@
-import type { Accuracy, AuditEntry, Evidence, Role, RunResult } from './types'
+import type { Accuracy, AuditEntry, Evidence, Role, RunResult, SiteEntry } from './types'
 
 /** The ten root causes, in the app's words. */
 export const CATEGORIES: Record<string, { name: string; cause: string }> = {
@@ -88,6 +88,9 @@ export function finding({ agent, rules }: Accuracy['suite']): string {
   return overlap ? `${ahead}, but by less than this many recordings can prove.` : `${ahead}.`
 }
 
+/** Changes from outside the workspace don't name the person, only that the site's admin made them. */
+export const doer = (e: AuditEntry) => (e.action.startsWith('site.') ? 'This site’s admin' : (e.actor ?? 'Someone who has left'))
+
 /** An entry of the audit log as the rest of a sentence that starts with who did it. */
 export function deed({ action, detail: d, member, actor_id }: AuditEntry): string {
   const whom = member ?? 'someone who has left'
@@ -96,7 +99,7 @@ export function deed({ action, detail: d, member, actor_id }: AuditEntry): strin
       return [
         'name' in d && `renamed the workspace to “${d.name}”`,
         'ai_daily_cap_usd' in d && `set the daily limit to ${money(String(d.ai_daily_cap_usd))}`,
-        'auto_investigate' in d && `turned automatic investigations ${d.auto_investigate ? 'on' : 'off'}`,
+        'auto_investigate' in d && `turned automatic investigations ${d.auto_investigate === 'True' ? 'on' : 'off'}`,
       ]
         .filter(Boolean)
         .join(' and ')
@@ -122,7 +125,55 @@ export function deed({ action, detail: d, member, actor_id }: AuditEntry): strin
       return `broke the sample shop: ${categoryName(String(d.category)).toLowerCase()}`
     case 'lab.failure_stopped':
       return 'stopped the failure in the sample shop'
+    case 'site.workspace_updated':
+      return limits(d)
+    case 'site.account_deleted':
+      return `deleted the account of ${d.name}, who was a member`
     default:
       return action
   }
+}
+
+const limits = (d: Record<string, unknown>) =>
+  [
+    'ai_paused' in d && (d.ai_paused === 'True' ? 'paused investigations' : 'allowed investigations again'),
+    'ai_daily_cap_usd' in d && `set the daily limit to ${money(String(d.ai_daily_cap_usd))}`,
+  ]
+    .filter(Boolean)
+    .join(' and ')
+
+/** An entry of the site's history, the same way. */
+export function siteDeed({ action, target, detail: d }: SiteEntry): string {
+  const along = (d.workspaces as string[] | undefined) ?? []
+  switch (action) {
+    case 'admin.granted':
+      return `made ${target} a site admin`
+    case 'admin.revoked':
+      return `took site admin away from ${target}`
+    case 'user.disabled':
+      return `turned off the account ${target}`
+    case 'user.enabled':
+      return `turned the account ${target} back on`
+    case 'user.live_runs_on':
+      return `allowed ${target} to run live investigations`
+    case 'user.live_runs_off':
+      return `stopped ${target} from running live investigations`
+    case 'user.signed_out':
+      return `signed ${target} out everywhere`
+    case 'user.reset_link':
+      return `made a password reset link for ${target}`
+    case 'user.deleted':
+      return `deleted the account ${target}${along.length ? `, and with it ${along.map((n) => `“${n}”`).join(', ')}` : ''}`
+    case 'workspace.updated':
+      return `${limits(d)} in “${target}”`
+    case 'workspace.deleted':
+      return `deleted the workspace “${target}”`
+    default:
+      return `${action} ${target}`
+  }
+}
+
+export function bytes(n: number): string {
+  const mb = n / 1024 / 1024
+  return mb < 1000 ? `${Math.round(mb)} MB` : `${(mb / 1024).toFixed(1).replace('.0', '')} GB`
 }

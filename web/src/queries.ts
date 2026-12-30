@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { useOutletContext } from 'react-router'
+import { useOutletContext, useSearchParams } from 'react-router'
 import { api } from './api'
-import type { IncidentDetail, Me, Run, Step } from './types'
+import type { IncidentDetail, Me, Overview, Run, Step } from './types'
 
 export type Here = { ws: Me['workspaces'][number]; me: Me['user'] }
 /** The workspace in the address and the person signed in. */
@@ -64,4 +64,22 @@ export function usePens(ws: string) {
     const i = services.findIndex((s) => s.name === service)
     return i >= 0 && i < 4 ? `pen-${i}` : 'pen-rest'
   }
+}
+
+/* The site admin's pages. */
+export const useOverview = () => useQuery({ queryKey: ['admin', 'overview'], queryFn: () => api<Overview>('/admin/overview'), refetchInterval: 15_000 })
+
+/** One of the two long lists, searched by the words in the address. */
+export function useList<T>(what: 'users' | 'workspaces') {
+  const [params, setParams] = useSearchParams()
+  const words = params.get('q') ?? ''
+  const list = useInfiniteQuery({
+    queryKey: ['admin', what, words],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      api<{ next_cursor: string | null } & Record<typeof what, T[]>>(`/admin/${what}?${new URLSearchParams({ ...(words && { q: words }), ...(pageParam && { cursor: pageParam }) })}`),
+    getNextPageParam: (last) => last.next_cursor,
+  })
+  const rows = list.data?.pages.flatMap((p) => p[what])
+  return { list, rows, words, search: (q: string) => setParams(q ? { q } : {}) }
 }

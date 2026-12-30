@@ -316,7 +316,7 @@ test('the audit log says in words who did what, page by page', async () => {
           ? { entries: [entry(4, 'something.new', {})], next_cursor: null }
           : {
               entries: [
-                entry(9, 'workspace.updated', { ai_daily_cap_usd: '3.50', auto_investigate: true }),
+                entry(9, 'workspace.updated', { ai_daily_cap_usd: '3.50', auto_investigate: 'True' }),
                 entry(8, 'member.role_changed', { user_id: 'b', old: 'viewer', new: 'admin' }, { member: 'Bob' }),
                 entry(7, 'member.removed', { user_id: 'b', role: 'admin' }, { member: 'Bob', actor: 'Bob', actor_id: 'b' }),
                 entry(6, 'lab.failure_started', { category: 'deadlock' }),
@@ -421,4 +421,106 @@ test('the demo says its verdicts come from what was really broken, not from a pe
     'GET /workspaces/w/investigations/r1': { ...none, steps: [] },
   })
   await screen.findByText('The sample shop was broken on purpose: crashing worker')
+})
+
+const boss = { id: 'b', name: 'Grace', email: 'grace@example.com', is_visitor: false, is_site_admin: true }
+const account = {
+  id: 'u2', name: 'Bob', email: 'bob@example.com', created_at: '2026-12-20T10:00:00Z', last_seen_at: null, disabled_at: null,
+  is_visitor: false, is_site_admin: false, live_runs: false, workspace_count: 2, sessions: 1, reset_expires_at: null,
+  workspaces: [{ id: 'w1', name: 'Bob’s own', role: 'owner', members: 1 }, { id: 'w2', name: 'Shared', role: 'viewer', members: 3 }],
+}
+const overview = {
+  worker: { at: null, running: false, investigates: null, daily_cap_usd: null },
+  investigations: { waiting: 0, waiting_since: null, failed: [] },
+  spent_today_usd: '0.25', database: { bytes: 900 * 1024 * 1024, limit_bytes: 1024 * 1024 * 1024 },
+  accounts: { total: 3, new: 1, disabled: 0 }, workspaces: 2, live_runs_open: false,
+}
+const asBoss = (answers: Record<string, Answer>) => ({ 'GET /me': { user: boss, workspaces: [] }, 'GET /admin/overview': overview, ...answers })
+
+test('only a site admin finds the site admin’s pages', async () => {
+  open('/admin/users')
+  await screen.findByRole('heading', { name: 'There’s no page here' })
+  expect(calls.some((c) => c.path.includes('/admin'))).toBe(false)
+  cleanup()
+  open('/w/w/incidents')
+  await screen.findByRole('heading', { name: 'Incidents' })
+  expect(screen.queryByRole('link', { name: 'Site admin' })).toBeNull()
+  cleanup()
+  open('/w/w/incidents', { 'GET /me': { user: boss, workspaces: [{ id: 'w', name: 'Shop', role: 'owner', is_demo: false }] } })
+  expect(await screen.findByRole('link', { name: 'Site admin' })).toHaveAttribute('href', '/admin')
+})
+
+test('the overview says what needs attention', async () => {
+  open('/admin', asBoss({}))
+  await screen.findByText('Not running.')
+  expect(screen.getByText('900 MB of 1 GB, 88% full')).toHaveClass('warn')
+  cleanup()
+  const worker = { at: '2026-12-30T10:00:00Z', running: true, investigates: true, daily_cap_usd: '5.00' }
+  open('/admin', asBoss({ 'GET /admin/overview': { ...overview, worker } }))
+  await screen.findByText('Running')
+  expect(screen.getByText('$0.25 of $5.00')).toBeInTheDocument()
+})
+
+test('a reset link needs the admin’s own password, and is shown once made', async () => {
+  open('/admin/users/u2', asBoss({
+    'GET /admin/users/u2': account,
+    'POST /admin/users/u2/reset-link': (b: { password: string }) => (b.password === 'right' ? { token: 'tok' } : refuse(403, 'That isn’t your password')),
+  }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Create a reset link' }))
+  const attempt = (password: string) => {
+    fireEvent.change(screen.getByLabelText(/Your password/), { target: { value: password } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create the link' }))
+  }
+  attempt('wrong')
+  expect(await screen.findByRole('alert')).toHaveTextContent('That isn’t your password')
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Create the link' })).toBeEnabled())
+  attempt('right')
+  expect(await screen.findByText(`${location.origin}/reset#tok`)).toBeInTheDocument()
+})
+
+test('turning an account off asks first, and deleting it says what goes along', async () => {
+  const router = open('/admin/users/u2', asBoss({
+    'GET /admin/users/u2': account,
+    'GET /admin/users': { users: [], next_cursor: null },
+    'PATCH /admin/users/u2': account,
+    'POST /admin/users/u2/delete': () => new Response(null, { status: 204 }),
+  }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Turn off' }))
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Turn off Bob’s account' }))
+  await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ disabled: true }))
+  expect(screen.getByText(/Nobody else is in “Bob’s own”/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete this account' }))
+  fireEvent.change(screen.getByLabelText(/Your password/), { target: { value: 'right' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Bob’s account' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/admin/users'))
+  expect(calls.find((c) => c.path.endsWith('/delete'))?.body).toEqual({ password: 'right' })
+})
+
+test('another site admin is out of reach', async () => {
+  open('/admin/users/u2', asBoss({ 'GET /admin/users/u2': { ...account, is_site_admin: true } }))
+  await screen.findByText(/another site admin/)
+  for (const name of [/reset link/i, /turn off/i, /delete/i, /sign out everywhere/i]) expect(screen.queryByRole('button', { name })).toBeNull()
+})
+
+test('a site admin pauses a workspace', async () => {
+  const w = { id: 'w1', name: 'Shop', created_at: '2026-12-20T10:00:00Z', is_demo: false, ai_daily_cap_usd: '2.00', ai_paused: false, members: 1, owners: [account], records: 1200, incidents: 1, spent_usd: '0.31' }
+  open('/admin/workspaces/w1', asBoss({ 'GET /admin/workspaces/w1': w, 'PATCH /admin/workspaces/w1': { ...w, ai_paused: true } }))
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Pause all/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Saved')
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ ai_daily_cap_usd: '2.00', ai_paused: true })
+})
+
+test('a reset link sets a new password without being signed in', async () => {
+  window.location.hash = '#tok'
+  try {
+    open('/reset', { 'GET /me': () => refuse(401, 'Sign in first'), 'POST /auth/reset': () => new Response(null, { status: 204 }) })
+    fireEvent.change(await screen.findByLabelText(/New password/), { target: { value: 'another horse 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    await screen.findByRole('heading', { name: 'Your password is changed' })
+    expect(calls.find((c) => c.path === '/api/auth/reset')?.body).toEqual({ token: 'tok', password: 'another horse 2' })
+  } finally {
+    window.location.hash = ''
+  }
 })
