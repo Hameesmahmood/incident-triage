@@ -31,7 +31,7 @@ rules do as well.
 ## Operating Context
 
 - Telemetry arrives over OpenTelemetry. A sample shop that can be broken on purpose (the Lab) is connected locally.
-- An investigation takes about 20 seconds and at most 20 tool calls. Its steps can be followed as they happen.
+- An investigation takes about 30 seconds and at most 20 tool calls. Its steps can be followed as they happen.
 - Incidents move from open to acknowledged to resolved; people assign, comment, and mark a diagnosis right or wrong.
 
 ## Capabilities and Constraints
@@ -40,13 +40,11 @@ rules do as well.
 - Ten failure types; severities minor, major, critical; confidence low, medium, high.
 - A run can end diagnosed, inconclusive or failed, and says why. Runs stop at a daily spending cap.
 - React, TypeScript, Vite, plain CSS. No UI library.
-- Undecided: alert channels, the audit log page and search are the next piece of work.
 
 ## Evidence on Hand
 
 - Real investigations from the sample shop, and 60 recorded failures under [eval/recordings](eval/recordings).
-- Dev set results in [eval/results](eval/results). They guided tuning, so they are not the accuracy figure. The test set has not been
-  run yet.
+- The accuracy figures and their limits: [docs/RESULTS.md](docs/RESULTS.md), from 120 runs on 40 recordings.
 - No customers, testimonials or production usage. Don't imply any.
 
 ## Product Principles

@@ -24,6 +24,8 @@ jobs:
       - run: pip install -e ".[dev]"
       - name: Lint
         run: ruff check . ../eval && ruff format --check . ../eval
+      - name: The published figures match the raw runs
+        run: python ../eval/report.py --check
       - name: Tests (real Postgres via Testcontainers; no API keys)
         run: pytest -q
 

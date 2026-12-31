@@ -55,10 +55,11 @@ If the agent can't beat the rules on some kind of failure, the write-up says so.
  │ payments      │              │  /api/...              (app, session)     │
  └──────┬────────┘              │  /api/... polled for live steps           │
         │ fault flags           ├───────────────────────────────────────────┤
-        ▼                       │ worker (one process, three loops)         │
+        ▼                       │ worker (one process, five loops)           │
    shop Postgres                │  detector   → opens incidents             │
                                 │  investigator → agent runs (queue)        │
                                 │  notifier   → alert outbox → Slack/webhook│
+                                │  heartbeat, cleanup of old data           │
                                 └──────────────┬────────────────────────────┘
                                                ▼
                                         app Postgres ◀── web (React, Vite)
@@ -79,10 +80,9 @@ If the agent can't beat the rules on some kind of failure, the write-up says so.
   shop's pool is broken.
 - **One shop, one workspace.** The shop's ingest token belongs to a single workspace, so the Lab is
   offered only there. Locally a seed step creates that workspace, its token and a demo account.
-- **Processes:** `api`, `worker`, `shop-api`, `shop-worker`, `payments`, `control`, `loadgen`, two
-  Postgres. One
-  `docker compose up` runs everything locally. The worker's loops can also run inside the api
-  process (`RUN_WORKER_IN_API=1`), which is how the hosted demo runs on one service.
+- **Processes:** `api`, `worker`, `shop-api`, `shop-worker`, `payments`, `control`, `storefront` (which also
+  makes the traffic), two Postgres. One `docker compose up` runs everything locally. The worker's loops can also
+  run inside the api process (`RUN_WORKER_IN_API=1`), for hosts that give one process. The hosted demo runs none.
 
 ## Recordings
 
@@ -98,7 +98,7 @@ timestamps kept, and the tools take a fixed "now" from the recording.
 - **The hosted demo holds eleven live runs** from 23 December, one or two of each failure, with what the
   investigator found. They ran minutes apart, so each was moved to a day of its own; apart from
   those dates and the ids, nothing in them was changed. `eval/export_demo.py` writes the file and `python -m triage.seed_demo` loads it. The live Lab,
-  with the real shop breaking, runs locally (and in the demo video).
+  with the real shop breaking, runs locally.
 
 ## The ten failure types (ground truth)
 
@@ -284,13 +284,17 @@ that can't do something, `404` for another workspace's data (never a hint that i
   workspace cap, which only they can raise, and a global daily cap. Everyone else can sign up and look around,
   but can't spend the key or send telemetry.
 - Site admin is a flag on the account that only a command run against the database can set. To everyone else its
-  pages and routes answer "not found". Making a reset link and deleting ask for the password again, with a limit
-  on tries. Site admins can't turn off or delete themselves or each other, and nobody can change the demo's
+  pages and routes answer "not found". Making a reset link, deleting, and whatever gives access or allows more spending
+  ask for the password again, with a limit on tries. An account that is turned off, deleted or no longer allowed live
+  runs loses the ingest tokens it made. Site admins can't turn off or delete themselves or each other, and nobody can change the demo's
   shared account or delete its workspace. Every action is written, in the same transaction, to a history the app can only add to, and a change to a
   workspace also to that workspace's own audit log. Reset links are stored hashed, work once, for 24 hours, and
   end every session of the account. The token is in the part of the link after `#`, which browsers don't send.
 - Reviewed on 21, 29 and 30 Dec with the `security-audit` skill. The last one, of Site admin, found that a sign-in
-  under way could outlive a password reset; that is closed. Left open on purpose: a workspace that already
+  under way could outlive a password reset; that is closed. A second, independent review on 31 Dec found that
+  live runs, higher limits and unpausing needed no password, that ingest tokens outlived the account that made them,
+  and that the command made a site admin before showing which account it was and left its old sessions and reset
+  links working; all four are closed. Left open on purpose: a workspace that already
   investigates by itself goes on when its owner may no longer start runs, until a site admin pauses it; five
   addresses together can still use up one account's sign-ins for 15 minutes, someone with a whole /48 of IPv6
   counts as many addresses, and a bare link in an alert to Slack stays clickable.
@@ -307,8 +311,8 @@ ui-ux-pro-max and taste-skill; charts follow dataviz.
 
 ```
 backend/   triage/  (api/, migrations/*.sql, ingest, detector, agent, baseline, notifier)   tests/
-shop/      shop/  (api, worker, payments, control, loadgen)   check_faults.py   (one image)
-web/       src/ (pages/, components/, api/)   tests/
+shop/      shop/  (api, worker, payments, control, storefront)   check_faults.py   (one image)
+web/       src/ (pages/, components/), tests beside the code
 eval/      plan.py, record.py, run_suite.py, scoring.py, recordings/, results/
 docs/      IMPLEMENTATION_PLAN.md, RESULTS.md, architecture diagram
 compose.yaml   .github/workflows/ci.yml
@@ -321,7 +325,7 @@ compose.yaml   .github/workflows/ci.yml
   the agent loop tested with a scripted fake model (no paid calls in CI).
 - Shop: a script injects each fault into the running stack and checks the telemetry that arrives, and
   that nothing in it names the answer.
-- Web: Vitest and Testing Library for components; one Playwright smoke test of the main flow.
+- Web: Vitest and Testing Library for the pages and components.
 - CI: ruff, pytest, web typecheck, lint, tests and build, on every push.
 
 ## Hosting (free tier)

@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="496" viewBox="0 0 820 496" role="img" aria-labelledby="title desc" font-family='system-ui, -apple-system, "Segoe UI", sans-serif'>
+<title id="title">The agent named the right cause in 120 of 120 runs, the plain rules in 39 of 40</title><desc id="desc">By type of failure. Left: seconds each run took, from 10 to 60, longest for a crashing worker. Right: the share of cited evidence that belongs to the failure, 83% for the agent and 98% for the rules.</desc>
+<rect width="820" height="496" rx="8" fill="#1a1a19"/>
+<text x="24.0" y="36.0" font-size="17" fill="#f0efec" font-weight="600">The agent named the right cause in 120 of 120 runs, the plain rules in 39 of 40</text>
+<text x="24.0" y="60.0" font-size="13" fill="#c3c2b7" >So few mistakes can&#x27;t show which is better. Where the two differ is below, on 40 recorded</text>
+<text x="24.0" y="78.0" font-size="13" fill="#c3c2b7" >failures of one sample shop. The rules answer the same way each time, so they ran once.</text>
+<text x="206.0" y="116.0" font-size="13" fill="#f0efec" font-weight="600">Seconds for a run</text>
+<text x="206.0" y="134.0" font-size="12" fill="#c3c2b7" >each dot is one of the agent&#x27;s 12, the line their median</text>
+<text x="536.0" y="116.0" font-size="13" fill="#f0efec" font-weight="600">Evidence that belongs to the failure</text>
+<circle cx="541.0" cy="130" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="551.0" y="134.0" font-size="12" fill="#c3c2b7" >agent</text>
+<path d="M606.0 123l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="616.0" y="134.0" font-size="12" fill="#c3c2b7" >rules</text>
+<path d="M206.0 156V456" stroke="#2c2c2a"/>
+<text x="206.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">0</text>
+<path d="M296.0 156V456" stroke="#2c2c2a"/>
+<text x="296.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">20 s</text>
+<path d="M386.0 156V456" stroke="#2c2c2a"/>
+<text x="386.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">40 s</text>
+<path d="M476.0 156V456" stroke="#2c2c2a"/>
+<text x="476.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">60 s</text>
+<path d="M536.0 156V456" stroke="#2c2c2a"/>
+<text x="536.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">60%</text>
+<path d="M597.0 156V456" stroke="#2c2c2a"/>
+<text x="597.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">70%</text>
+<path d="M658.0 156V456" stroke="#2c2c2a"/>
+<text x="658.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">80%</text>
+<path d="M719.0 156V456" stroke="#2c2c2a"/>
+<text x="719.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">90%</text>
+<path d="M780.0 156V456" stroke="#2c2c2a"/>
+<text x="780.0" y="474.0" font-size="11" fill="#a09e97" text-anchor="middle">100%</text>
+<text x="186.0" y="175.0" font-size="12.5" fill="#f0efec" text-anchor="end">Crashing worker</text>
+<circle cx="433.2" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="475.6" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="469.7" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="424.2" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="423.4" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="386.0" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="424.7" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="456.2" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="412.6" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="413.9" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="399.5" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="408.5" cy="171.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M423.8 162.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M747.0 171.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 164.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="747.0" cy="171.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="205.0" font-size="12.5" fill="#f0efec" text-anchor="end">Deadlock</text>
+<circle cx="304.6" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="341.9" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="337.9" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="396.8" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="371.1" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="345.1" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="340.5" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="350.9" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="314.0" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="355.9" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="357.7" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="359.5" cy="201.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M348.0 192.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M650.2 201.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 194.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="650.2" cy="201.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="235.0" font-size="12.5" fill="#f0efec" text-anchor="end">Connection pool used up</text>
+<circle cx="356.3" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="389.1" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="374.8" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="390.5" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="318.9" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="323.4" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="331.6" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="339.2" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="319.9" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="324.4" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="332.0" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="337.0" cy="231.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M334.5 222.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M641.9 231.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 224.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="641.9" cy="231.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="265.0" font-size="12.5" fill="#f0efec" text-anchor="end">Database down</text>
+<circle cx="340.5" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="326.6" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="335.1" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="355.4" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="277.1" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="330.2" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="355.4" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="359.9" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="327.5" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="315.4" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="311.3" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="335.6" cy="261.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M332.7 252.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M604.0 261.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 254.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="604.0" cy="261.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="295.0" font-size="12.5" fill="#f0efec" text-anchor="end">Slow dependency</text>
+<circle cx="379.7" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="374.3" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="375.2" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="407.6" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="305.9" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="291.9" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="332.9" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="331.6" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="331.6" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="351.4" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="306.4" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="328.4" cy="291.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M332.2 282.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M700.4 291.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 284.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="700.4" cy="291.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="325.0" font-size="12.5" fill="#f0efec" text-anchor="end">Failing dependency</text>
+<circle cx="348.6" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="304.1" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="359.9" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="380.6" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="314.0" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="288.4" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="339.2" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="315.8" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="307.7" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="305.4" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="341.0" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="362.1" cy="321.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M327.5 312.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M646.1 321.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 314.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="646.1" cy="321.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="355.0" font-size="12.5" fill="#f0efec" text-anchor="end">Stuck job</text>
+<circle cx="355.4" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="344.1" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="402.6" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="311.3" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="309.9" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="289.2" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="347.3" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="332.5" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="305.9" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="330.2" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="316.7" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="292.9" cy="351.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M323.4 342.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M658.0 351.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 344.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="658.0" cy="351.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="385.0" font-size="12.5" fill="#f0efec" text-anchor="end">Rejected credentials</text>
+<circle cx="403.6" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="388.2" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="408.0" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="418.4" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="334.2" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="296.0" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="323.4" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="321.2" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="276.6" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="298.7" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="318.5" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="317.6" cy="381.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M322.3 372.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M648.1 381.0H780.0" stroke="#a09e97"/>
+<path d="M780.0 374.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="648.1" cy="381.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="415.0" font-size="12.5" fill="#f0efec" text-anchor="end">Bad release</text>
+<circle cx="283.9" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="304.1" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="304.6" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="304.6" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="307.2" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="339.6" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="343.2" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="351.4" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="307.7" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="314.4" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="316.7" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="319.4" cy="411.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M311.1 402.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M684.3 411.0H627.5" stroke="#a09e97"/>
+<path d="M627.5 404.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="684.3" cy="411.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+<text x="186.0" y="445.0" font-size="12.5" fill="#f0efec" text-anchor="end">Wrong setting</text>
+<circle cx="258.2" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="271.7" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="289.7" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="302.8" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="301.4" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="289.7" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="309.5" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="322.1" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="249.2" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="256.9" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="275.8" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<circle cx="272.6" cy="441.0" r="4.5" fill="#338ced" fill-opacity=".45"/>
+<path d="M282.7 432.0v18" stroke="#f0efec" stroke-width="2"/>
+<path d="M747.0 441.0H658.0" stroke="#a09e97"/>
+<path d="M658.0 434.0l7 7l-7 7l-7 -7z" fill="#e76624" stroke="#1a1a19" stroke-width="1.5"/>
+<circle cx="747.0" cy="441.0" r="5.5" fill="#338ced" stroke="#1a1a19" stroke-width="1.5"/>
+</svg>

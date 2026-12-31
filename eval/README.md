@@ -2,7 +2,8 @@
 
 The agent and a rule-based baseline ([baseline.py](../backend/triage/baseline.py)) get the same recorded
 incidents, and each gives one root cause. The plan of what is recorded was written before the
-first recording, and the scoring rules were final before anything ran on the test set.
+first recording, and the scoring rules were final before anything ran on the test set. The results are in
+[docs/RESULTS.md](../docs/RESULTS.md); `report.py` rebuilds its tables and chart from the raw runs.
 
 ## Recordings
 
@@ -45,8 +46,7 @@ backend/.venv/bin/python eval/run_suite.py dev --dry-run         # what the agen
 backend/.venv/bin/python eval/run_suite.py dev --budget 1.50
 ```
 
-The final measurement is three separate passes over the test set, for at most $8 in all. The third is run only
-if the dry run says it fits in what is left, so no failure type ends up with fewer runs than another.
+The final measurement was three separate passes over the test set, with at most $8 for all of them.
 The agent, the rules, the scoring and the recordings are frozen at the tag `eval-frozen`. A run that the API or
 the app broke is tried once more; a wrong or inconclusive one never is.
 
@@ -69,7 +69,7 @@ database.
 
 ## Dev set results, 24 Dec
 
-These guided the tuning, so they are not the accuracy figure. That comes from the test set.
+These guided the tuning, so they are not the accuracy figure. [That comes from the test set.](../docs/RESULTS.md)
 
 | Run | Right | Evidence tied | Mean cost | Median time |
 | --- | --- | --- | --- | --- |

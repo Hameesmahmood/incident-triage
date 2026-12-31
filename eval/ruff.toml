@@ -4,3 +4,5 @@ src = ["."]
 [lint.per-file-ignores]
 # Its queries are joined from fixed pieces.
 "export_demo.py" = ["S608"]
+# Rows of a table and lines of a chart read better whole.
+"report.py" = ["E501"]
