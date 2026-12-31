@@ -28,7 +28,8 @@ export function marks(a: Activity, incident: Pick<IncidentDetail, 'opened_at' | 
       const raised = Date.parse(signal.first_seen)
       return (a.services.find((s) => s.service === signal.service)?.buckets ?? [])
         .flatMap((b) => (b.first_failed ? Date.parse(b.first_failed) : []))
-        .filter((at) => at <= raised && at >= raised - (LOOKS_BACK[signal.rule] ?? 0))
+        // A second alarm can come after the opening. What it saw before that still counts.
+        .filter((at) => at <= Math.min(raised, Date.parse(incident.opened_at)) && at >= raised - (LOOKS_BACK[signal.rule] ?? 0))
     })
     .sort((x, y) => y - x)
   // Back from the alarm to the first long quiet, or to the earliest failure.

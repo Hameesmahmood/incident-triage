@@ -27,15 +27,18 @@ class AccountChanges(BaseModel):
     model_config = ConfigDict(extra="forbid")
     disabled: bool | None = None
     live_runs: bool | None = None
+    password: str = Field(default="", max_length=256)  # for what gives access
 
 
 class SiteWorkspaceChanges(BaseModel):
     ai_daily_cap_usd: Decimal | None = Field(default=None, ge=0, le=1000, decimal_places=2)
     ai_paused: bool | None = None
+    password: str = Field(default="", max_length=256)  # for what allows more spending
 
 
 class Again(BaseModel):
-    """What can't be undone needs the password once more, in case someone else is at the keyboard."""
+    """What can't be undone, gives access or allows more spending needs the password once more, in case
+    someone else is at the keyboard."""
 
     password: str = Field(max_length=256)
 
@@ -169,7 +172,9 @@ def _not_a_site_admin(account: dict) -> None:
 
 
 @router.patch("/users/{user_id}")
-async def update_user(user_id: UUID, body: AccountChanges, admin: SiteAdmin, conn: Db):
+async def update_user(user_id: UUID, body: AccountChanges, request: Request, admin: SiteAdmin, conn: Db):
+    if body.live_runs or body.disabled is False:
+        await _confirm(request, conn, admin, body.password)
     account = await _account(conn, user_id)
     if body.disabled is not None and body.disabled != (account["disabled_at"] is not None):
         _not_a_site_admin(account)
@@ -180,13 +185,27 @@ async def update_user(user_id: UUID, body: AccountChanges, admin: SiteAdmin, con
         if body.disabled:
             await conn.execute("DELETE FROM sessions WHERE user_id = %s", [user_id])
             await conn.execute("DELETE FROM password_resets WHERE user_id = %s", [user_id])
+            await _revoke_tokens(conn, user_id)
         action = "user.disabled" if body.disabled else "user.enabled"
         await log_as_site(conn, admin.email, action, account["email"])
     if body.live_runs is not None and body.live_runs != account["live_runs"]:
         await conn.execute("UPDATE users SET live_runs = %s WHERE id = %s", [body.live_runs, user_id])
+        if not body.live_runs:
+            await _revoke_tokens(conn, user_id)
         action = "user.live_runs_on" if body.live_runs else "user.live_runs_off"
         await log_as_site(conn, admin.email, action, account["email"])
     return await get_user(user_id, conn)
+
+
+async def _revoke_tokens(conn: AsyncConnection, user_id: UUID) -> None:
+    """Whoever made a token may have kept a copy, and could go on filling the database with it."""
+    revoked = await conn.execute(
+        "UPDATE ingest_tokens SET revoked_at = now() WHERE created_by = %s AND revoked_at IS NULL"
+        " RETURNING workspace_id, name",
+        [user_id],
+    )
+    for token in await revoked.fetchall():
+        await _tell_workspace(conn, token["workspace_id"], "site.token_revoked", name=token["name"])
 
 
 @router.post("/users/{user_id}/sign-out", status_code=204)
@@ -239,6 +258,7 @@ async def delete_user(user_id: UUID, body: Again, request: Request, admin: SiteA
             f"Others use {', '.join(stranded)}, which would be left without an owner."
             " Someone there must become an owner first",
         )
+    await _revoke_tokens(conn, user_id)
     for w in shared:
         await _tell_workspace(conn, w["id"], "site.account_deleted", name=account["name"])
     alone = [w for w in workspaces if w["members"] == 1]
@@ -302,9 +322,14 @@ async def _workspace(conn, workspace_id: UUID) -> dict:
 
 
 @router.patch("/workspaces/{workspace_id}")
-async def update_site_workspace(workspace_id: UUID, body: SiteWorkspaceChanges, admin: SiteAdmin, conn: Db):
+async def update_site_workspace(
+    workspace_id: UUID, body: SiteWorkspaceChanges, request: Request, admin: SiteAdmin, conn: Db
+):
     now = await _workspace(conn, workspace_id)
-    changes = {k: v for k, v in body.model_dump(exclude_none=True).items() if v != now[k]}
+    wanted = body.model_dump(exclude_none=True, exclude={"password"})
+    changes = {k: v for k, v in wanted.items() if v != now[k]}
+    if changes.get("ai_paused") is False or changes.get("ai_daily_cap_usd", 0) > now["ai_daily_cap_usd"]:
+        await _confirm(request, conn, admin, body.password)
     if changes:
         # Column names come from the model's fixed fields, never from the request.
         await conn.execute(

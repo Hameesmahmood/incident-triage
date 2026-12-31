@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api'
-import { ErrorNote, Field, Icon, Loading, WithPassword } from '../components/ui'
+import { ErrorNote, Field, Icon, Loading, OwnPassword, WithPassword } from '../components/ui'
 import { useList } from '../queries'
 import type { SiteWorkspace } from '../types'
 import { dayAndTime, money, plural } from '../words'
@@ -100,16 +100,25 @@ function Manage({ w }: { w: SiteWorkspace }) {
       void client.invalidateQueries({ queryKey: ['me'] })
     },
   })
+  const [more, setMore] = useState(false)
+  const read = (e: FormEvent<HTMLFormElement>) => {
+    const form = new FormData(e.currentTarget)
+    return { ai_daily_cap_usd: String(form.get('cap')), ai_paused: form.get('paused') === 'on', password: form.get('password') ?? undefined }
+  }
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    save.mutate({ ai_daily_cap_usd: form.get('cap'), ai_paused: form.get('paused') === 'on' })
+    save.mutate(read(e), { onSuccess: () => setMore(false) })
+  }
+  const edited = (e: FormEvent<HTMLFormElement>) => {
+    if (save.isSuccess) save.reset()
+    const now = read(e)
+    setMore(Number(now.ai_daily_cap_usd) > Number(w.ai_daily_cap_usd) || (w.ai_paused && !now.ai_paused))
   }
   return (
     <>
       <section>
         <h2>Investigations</h2>
-        <form onSubmit={submit} onChange={() => save.isSuccess && save.reset()}>
+        <form onSubmit={submit} onChange={edited}>
           <Field label="Most to spend in a day" hint="In US dollars. The workspace’s own admins can change it too.">
             <input name="cap" type="number" min="0" max="1000" step="0.01" required defaultValue={Number(w.ai_daily_cap_usd).toFixed(2)} />
           </Field>
@@ -120,6 +129,7 @@ function Manage({ w }: { w: SiteWorkspace }) {
               <small>Also stops the ones that are waiting. Only a site admin can undo it.</small>
             </span>
           </label>
+          {more && <OwnPassword />}
           <p className="quiet">The workspace’s audit log shows what you change here, as done by this site’s admin.</p>
           <ErrorNote error={save.error} />
           <div className="actions">

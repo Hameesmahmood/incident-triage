@@ -40,6 +40,16 @@ test('a stray failure before a quiet spell is not where the failures began', () 
   expect(found.find((m) => m.kind === 'failure')?.at).toBe(Date.parse('2026-12-24T13:01:00Z'))
 })
 
+test('an alarm raised after the incident opened does not move the start past the opening', () => {
+  // Seen in the demo's deadlock: the worker's own alarm came a minute after the API's, and the mark followed it.
+  const failed = (n: number) => ({ n, requests: 2, failed: 1, first_failed: new Date(Date.parse(activity.start) + n * 2000).toISOString(), slowest_ms: 9 })
+  const services = [{ service: 'a', buckets: [failed(8), failed(16)] }, { service: 'b', buckets: [failed(24), failed(40)] }]
+  const later = { ...alarm('b', 'exceptions'), first_seen: '2026-12-24T13:01:30Z' }
+  const first = { ...alarm('a', 'exceptions'), first_seen: '2026-12-24T13:00:35Z' }
+  const found = marks({ ...activity, services }, { opened_at: '2026-12-24T13:00:35Z', resolved_at: null, signals: [first, later] })
+  expect(found.find((m) => m.kind === 'failure')?.at).toBe(Date.parse('2026-12-24T13:00:16Z'))
+})
+
 test('a release comes before the failures it caused, even when they share a stroke', () => {
   const shared = {
     ...activity,

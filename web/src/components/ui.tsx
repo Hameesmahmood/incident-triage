@@ -124,8 +124,14 @@ export function Sure({ ask, sure, busy, go }: { ask: string; sure: string; busy:
   )
 }
 
+export const OwnPassword = ({ autoFocus }: { autoFocus?: boolean }) => (
+  <Field label="Your password" hint="To be sure it’s you.">
+    <input name="password" type="password" autoComplete="current-password" required maxLength={256} autoFocus={autoFocus} />
+  </Field>
+)
+
 /** Asks for the password again, in place, before what only its owner should do. */
-export function WithPassword({ ask, sure, go, error }: { ask: string; sure: string; go: (password: string) => Promise<unknown>; error: unknown }) {
+export function WithPassword({ ask, sure, look = 'danger', go, error }: { ask: string; sure: string; look?: 'danger' | 'primary'; go: (password: string) => Promise<unknown>; error: unknown }) {
   const [asked, setAsked] = useState(false)
   const [busy, setBusy] = useState(false)
   if (!asked)
@@ -145,12 +151,10 @@ export function WithPassword({ ask, sure, go, error }: { ask: string; sure: stri
   }
   return (
     <form onSubmit={submit}>
-      <Field label="Your password" hint="To be sure it’s you.">
-        <input name="password" type="password" autoComplete="current-password" required maxLength={256} autoFocus />
-      </Field>
+      <OwnPassword autoFocus />
       <ErrorNote error={error} />
       <div className="actions">
-        <button type="submit" className="danger" disabled={busy}>
+        <button type="submit" className={look} disabled={busy}>
           {sure}
         </button>
         <button type="button" className="link" onClick={() => setAsked(false)}>

@@ -96,7 +96,7 @@ function Manage({ u }: { u: AccountDetail }) {
   const open = useOverview().data?.live_runs_open
   const path = `/admin/users/${u.id}`
   const refresh = () => client.invalidateQueries({ queryKey: ['admin'] })
-  const change = useMutation({ mutationFn: (body: { disabled?: boolean; live_runs?: boolean }) => api(path, { method: 'PATCH', body }), onSuccess: refresh })
+  const change = useMutation({ mutationFn: (body: { disabled?: boolean; live_runs?: boolean; password?: string }) => api(path, { method: 'PATCH', body }), onSuccess: refresh })
   const signOut = useMutation({
     mutationFn: () => api(`${path}/sign-out`, { method: 'POST' }),
     // Your own session ends too, and the app then asks you to sign in.
@@ -118,14 +118,18 @@ function Manage({ u }: { u: AccountDetail }) {
       {u.is_site_admin && <p className="scope">{another ? 'This is another site admin. Their account' : 'This is your own account. It'} can only be turned off or deleted after site admin is taken away on the command line.</p>}
       <section>
         <h2>Access</h2>
-        <label className="tick">
-          <input type="checkbox" checked={u.live_runs} disabled={change.isPending} onChange={(e) => change.mutate({ live_runs: e.target.checked })} />
-          <span>
-            May run live investigations
-            <small>Each costs a few cents. It also lets them connect systems, add alerts and use the Lab. A workspace that already investigates by itself goes on: pause it to stop that.{open && ' On this installation everyone may already.'}</small>
-          </span>
-        </label>
-        <ErrorNote error={change.error ?? signOut.error} />
+        {u.live_runs ? (
+          <p>
+            May run live investigations, connect systems, add alerts and use the Lab. Taking that away also disconnects the systems they connected. A workspace that investigates by itself goes on: pause it to stop that.{' '}
+            <Sure ask="Stop allowing it" sure={`Stop allowing ${u.name}`} busy={change.isPending} go={() => change.mutate({ live_runs: false })} />
+          </p>
+        ) : (
+          <>
+            <p>{open ? 'On this installation everyone may run live investigations.' : 'May not run live investigations, which cost a few cents each. Allowing it also lets them connect systems, add alerts and use the Lab.'}</p>
+            <WithPassword ask="Allow live investigations" sure={`Allow ${u.name}`} look="primary" go={(password) => change.mutateAsync({ live_runs: true, password })} error={change.variables?.live_runs && change.error} />
+          </>
+        )}
+        <ErrorNote error={(!change.variables?.password && change.error) || signOut.error} />
         {!another && (
           <p>
             {u.sessions ? `${plural(u.sessions, 'open session')}.` : 'Not signed in anywhere.'}{' '}
@@ -133,21 +137,17 @@ function Manage({ u }: { u: AccountDetail }) {
           </p>
         )}
         {!u.is_site_admin && (
-          <p>
-            {u.disabled_at ? (
-              <>
-                Turned off {ago(u.disabled_at)}. They can’t sign in.{' '}
-                <button type="button" className="link" disabled={change.isPending} onClick={() => change.mutate({ disabled: false })}>
-                  Turn on again
-                </button>
-              </>
-            ) : (
-              <>
-                Turning the account off signs them out and keeps them out. Nothing is deleted.{' '}
-                <Sure ask="Turn off" sure={`Turn off ${u.name}’s account`} busy={change.isPending} go={() => change.mutate({ disabled: true })} />
-              </>
-            )}
-          </p>
+          u.disabled_at ? (
+            <>
+              <p>Turned off {ago(u.disabled_at)}. They can’t sign in.</p>
+              <WithPassword ask="Turn on again" sure={`Turn on ${u.name}’s account`} look="primary" go={(password) => change.mutateAsync({ disabled: false, password })} error={change.variables?.disabled === false && change.error} />
+            </>
+          ) : (
+            <p>
+              Turning the account off signs them out, keeps them out and disconnects the systems they connected. Nothing is deleted.{' '}
+              <Sure ask="Turn off" sure={`Turn off ${u.name}’s account`} busy={change.isPending} go={() => change.mutate({ disabled: true })} />
+            </p>
+          )
         )}
       </section>
       {!another && !u.disabled_at && (

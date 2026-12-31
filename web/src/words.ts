@@ -129,6 +129,8 @@ export function deed({ action, detail: d, member, actor_id }: AuditEntry): strin
       return limits(d)
     case 'site.account_deleted':
       return `deleted the account of ${d.name}, who was a member`
+    case 'site.token_revoked':
+      return `disconnected the system “${d.name}”, because the account that connected it was shut out`
     default:
       return action
   }

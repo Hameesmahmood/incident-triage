@@ -503,6 +503,28 @@ test('turning an account off asks first, and deleting it says what goes along', 
   expect(calls.find((c) => c.path.endsWith('/delete'))?.body).toEqual({ password: 'right' })
 })
 
+test('giving an account more asks for the password, and taking it away does not', async () => {
+  const patched = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.body)
+  const fill = () => fireEvent.change(screen.getByLabelText(/Your password/), { target: { value: 'right' } })
+  open('/admin/users/u2', asBoss({ 'GET /admin/users/u2': { ...account, disabled_at: '2026-12-29T10:00:00Z' }, 'PATCH /admin/users/u2': account }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Allow live investigations' }))
+  expect(patched()).toEqual([])
+  fill()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow Bob' }))
+  await waitFor(() => expect(patched()).toEqual([{ live_runs: true, password: 'right' }]))
+  await waitFor(() => expect(screen.queryByLabelText(/Your password/)).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on again' }))
+  fill()
+  fireEvent.click(screen.getByRole('button', { name: 'Turn on Bob’s account' }))
+  await waitFor(() => expect(patched()[1]).toEqual({ disabled: false, password: 'right' }))
+  cleanup()
+  calls = []
+  open('/admin/users/u2', asBoss({ 'GET /admin/users/u2': { ...account, live_runs: true }, 'PATCH /admin/users/u2': account }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop allowing it' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Stop allowing Bob' }))
+  await waitFor(() => expect(patched()).toEqual([{ live_runs: false }]))
+})
+
 test('another site admin is out of reach', async () => {
   open('/admin/users/u2', asBoss({ 'GET /admin/users/u2': { ...account, is_site_admin: true } }))
   await screen.findByText(/another site admin/)
@@ -516,6 +538,12 @@ test('a site admin pauses a workspace', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   await screen.findByText('Saved')
   expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ ai_daily_cap_usd: '2.00', ai_paused: true })
+  // Pausing asks for nothing. Letting it spend more does.
+  expect(screen.queryByLabelText(/Your password/)).toBeNull()
+  fireEvent.change(screen.getByLabelText(/Most to spend/), { target: { value: '5.00' } })
+  fireEvent.change(await screen.findByLabelText(/Your password/), { target: { value: 'right' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')[1]?.body).toEqual({ ai_daily_cap_usd: '5.00', ai_paused: true, password: 'right' }))
 })
 
 test('a reset link sets a new password without being signed in', async () => {
