@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 PASSES = sorted((ROOT / "eval/results").glob("test-2026-12-30T*.json"))
 # As in the app (web/src/words.ts).
 NAMES = {
-    "db_unavailable": "Database down",
+    "db_unavailable": "Database unreachable",
     "db_pool_exhausted": "Connection pool used up",
     "dependency_slow": "Slow dependency",
     "dependency_errors": "Failing dependency",

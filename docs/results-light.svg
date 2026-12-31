@@ -80,7 +80,7 @@
 <path d="M641.9 231.0H780.0" stroke="#6f6d67"/>
 <path d="M780.0 224.0l7 7l-7 7l-7 -7z" fill="#f47230" stroke="#fcfcfb" stroke-width="1.5"/>
 <circle cx="641.9" cy="231.0" r="5.5" fill="#257de0" stroke="#fcfcfb" stroke-width="1.5"/>
-<text x="186.0" y="265.0" font-size="12.5" fill="#0b0b0b" text-anchor="end">Database down</text>
+<text x="186.0" y="265.0" font-size="12.5" fill="#0b0b0b" text-anchor="end">Database unreachable</text>
 <circle cx="340.5" cy="261.0" r="4.5" fill="#257de0" fill-opacity=".45"/>
 <circle cx="326.6" cy="261.0" r="4.5" fill="#257de0" fill-opacity=".45"/>
 <circle cx="335.1" cy="261.0" r="4.5" fill="#257de0" fill-opacity=".45"/>

@@ -2,7 +2,7 @@ import type { Accuracy, AuditEntry, Evidence, Role, RunResult, SiteEntry } from 
 
 /** The ten root causes, in the app's words. */
 export const CATEGORIES: Record<string, { name: string; cause: string }> = {
-  db_unavailable: { name: 'Database down', cause: 'The database can’t be reached' },
+  db_unavailable: { name: 'Database unreachable', cause: 'The database can’t be reached' },
   db_pool_exhausted: { name: 'Connection pool used up', cause: 'Every database connection is taken' },
   dependency_slow: { name: 'Slow dependency', cause: 'A service it depends on is far too slow' },
   dependency_errors: { name: 'Failing dependency', cause: 'A service it depends on is failing' },
