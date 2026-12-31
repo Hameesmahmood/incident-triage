@@ -21,7 +21,7 @@ fails if they differ.
 <!-- tables: eval/report.py -->
 | | Agent (Sonnet 5.6) | Rules, no AI |
 | --- | --- | --- |
-| Right cause (95% interval) | 120 of 120 (91% to 100%) | 39 of 40 (87% to 100%) |
+| Right cause, out of ten (95% interval) | 120 of 120 (91% to 100%) | 39 of 40 (87% to 99.6%) |
 | Inconclusive, or broken off | 0 | 0 |
 | Evidence that belongs to the failure | 396 of 478 (83%) | 103 of 105 (98%) |
 | Evidence cited to show what is normal | 111 | 0 |
@@ -78,9 +78,12 @@ one recording, so it is an example of what reading the error adds, not a measure
 good. In 11 runs the summary still suspects a harmless change that happened to come at the same moment. In all
 six deadlock runs with a harmless release, the agent guessed that the release had changed the order of cart
 items and so caused the deadlock. It marked the guess as unproven, and it was wrong: the release did nothing. An
-engineer who followed it would have lost time on a rollback.
+engineer who followed it could have
+lost time on a rollback. In every other run with a harmless change, the summary says the change came later or that
+nothing shows it is the cause, or leaves it out.
 
-**The agent cites more that isn't about the failure: 17% of its evidence, against 2% for the rules.** The two
+**The agent cites more that isn't about the failure: 17% of its evidence, against 2% for the rules.**
+That leaves out what either cites to show what is normal. The two
 aren't quite alike. The rules cite at most three things, each a match for the very pattern that names the cause.
 The agent picks its own. It is told to leave out what it ruled out, and still cited a harmless change in 56 of
 the 72 runs where one was present and no change was the cause. Those are 56 of its 82 unrelated citations. In

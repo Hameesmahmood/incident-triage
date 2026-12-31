@@ -55,7 +55,7 @@ def tables(passes: list[dict]) -> str:
     def right(rows: list[dict]) -> str:
         yes = sum(r["correct"] for r in rows)
         low, high = interval(yes / len(rows), n)
-        return f"{yes} of {len(rows)} ({low:.0%} to {high:.0%})"
+        return f"{yes} of {len(rows)} ({low:.0%} to {high:.{0 if yes == len(rows) else 1}%})"
 
     def share(rows: list[dict]) -> str:
         yes, of = tied(rows)
@@ -67,7 +67,7 @@ def tables(passes: list[dict]) -> str:
     out = [
         "| | Agent (Sonnet 5.6) | Rules, no AI |",
         "| --- | --- | --- |",
-        f"| Right cause (95% interval) | {right(runs)} | {right(rules)} |",
+        f"| Right cause, out of ten (95% interval) | {right(runs)} | {right(rules)} |",
         f"| Inconclusive, or broken off | {sum(r['status'] != 'diagnosed' for r in runs)} | 0 |",
         f"| Evidence that belongs to the failure | {share(runs)} | {share(rules)} |",
         f"| Evidence cited to show what is normal | {beside} | 0 |",
@@ -110,7 +110,7 @@ def chart(passes: list[dict], t: dict) -> str:
 
     seconds, said = [r["seconds"] for r in runs], [sum(r["correct"] for r in x) for x in (runs, rules)]
     (a, a_of), (b, b_of) = tied(runs), tied(rules)
-    title = f"The agent named the right cause in {said[0]} of {len(runs)} runs, the plain rules in {said[1]} of {len(rules)}"
+    title = f"The agent picked the right cause out of ten in {said[0]} of {len(runs)} runs, the plain rules in {said[1]} of {len(rules)}"
     desc = (
         f"By type of failure. Left: seconds each run took, from {min(seconds):.0f} to {max(seconds):.0f}, longest for a"
         f" crashing worker. Right: the share of cited evidence that belongs to the failure, {a / a_of:.0%} for the"
